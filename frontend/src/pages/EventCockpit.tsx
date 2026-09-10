@@ -1,14 +1,15 @@
 import { useLayoutEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { CalendarDays, Flame, RefreshCw, Rss, Sparkles, Twitter } from "lucide-react";
+import { CalendarDays, Flame, Landmark, RefreshCw, Rss, Sparkles, Twitter } from "lucide-react";
 import { AskAiButton } from "@/components/ui/AskAiButton";
 import { CockpitLayout, type CockpitRow } from "@/components/cockpit/CockpitLayout";
 import { NewsAutoBar, NewsTriple } from "@/components/cockpit/NewsCockpitPanel";
 import { FreshTag } from "@/components/deriv/derivShared";
 import { EventCalPanel } from "@/components/event/EventCalPanel";
+import { EventNoticePanel } from "@/components/event/EventNoticePanel";
 import { mergeHotTabs, RankBoard, RankList, RankTabs, sopilotItems, useRankTab } from "@/components/event/EventRankPanel";
 import { usePolling } from "@/hooks/usePolling";
-import { api, type EventCalBoard, type EventRankBoard, type EventRankItem } from "@/lib/api";
+import { api, type EventCalBoard, type EventNoticeBoard, type EventRankBoard, type EventRankItem } from "@/lib/api";
 import { FEED_SOURCES, peekTelegraphItems } from "@/lib/telegraphHub";
 import { cn } from "@/lib/utils";
 
@@ -39,8 +40,18 @@ function packItems(title: string, items: EventRankItem[]): string[] {
   return lines;
 }
 
+function packNotices(board: EventNoticeBoard | null): string[] {
+  const items = board?.items ?? [];
+  if (!items.length) return ["未取到"];
+  return items.slice(0, 12).map((it) => {
+    const who = [it.published, it.exchange, it.impact].filter(Boolean).join(" ");
+    return `- ${who} ${it.title}`.trim();
+  });
+}
+
 function packEventContext(
   cal: EventCalBoard | null,
+  notices: EventNoticeBoard | null,
   ranks: EventRankBoard | null,
   hotItems: EventRankItem[],
   ahItems: EventRankItem[],
@@ -59,6 +70,8 @@ function packEventContext(
   }
   lines.push("", "## 财经日历");
   lines.push(...packCal(cal));
+  lines.push("", "## 交易所公告");
+  lines.push(...packNotices(notices));
   lines.push(...packItems("X起爆", sopilotItems(ranks?.sopilot)));
   lines.push(...packItems("热榜", hotItems));
   lines.push(...packItems("AIHOT", ahItems));
@@ -75,6 +88,7 @@ export function EventCockpit() {
   }, []);
 
   const calPoll = usePolling(() => api.eventCalendar(), 300_000, [tick], true);
+  const noticePoll = usePolling(() => api.eventNotices(), 300_000, [tick], true);
   const rankPoll = usePolling(() => api.eventRanks(), 180_000, [tick], true);
   const ranks = rankPoll.data;
   const hotTabs = useMemo(
@@ -95,7 +109,7 @@ export function EventCockpit() {
           hint: "短线侠日程 · 与九言同一口",
           icon: <CalendarDays size={14} />,
           accent: "#ffcc00",
-          defaultW: 0.50,
+          defaultW: 0.26,
           mobileH: "h-[48vh]",
           right: <FreshTag updated={calPoll.updated} />,
           bodyClassName: "overflow-hidden",
@@ -108,12 +122,30 @@ export function EventCockpit() {
           ),
         },
         {
+          id: "event-notice",
+          title: "交易所公告",
+          hint: "六家期货所 · 快期公开时间线",
+          icon: <Landmark size={14} />,
+          accent: "#fb7185",
+          defaultW: 0.30,
+          mobileH: "h-[48vh]",
+          right: <FreshTag updated={noticePoll.updated} />,
+          bodyClassName: "overflow-hidden",
+          body: (
+            <EventNoticePanel
+              data={noticePoll.data}
+              error={noticePoll.error}
+              loading={!noticePoll.data && !noticePoll.error}
+            />
+          ),
+        },
+        {
           id: "event-news",
           title: "实时新闻",
           hint: "与复盘同一口",
           icon: <Rss size={14} />,
           accent: "#ffcc00",
-          defaultW: 0.50,
+          defaultW: 0.44,
           mobileH: "h-[56vh]",
           right: <NewsAutoBar auto={newsAuto} onAuto={setNewsAuto} />,
           bodyClassName: "overflow-hidden",
@@ -190,6 +222,7 @@ export function EventCockpit() {
     },
   ], [
     newsAuto, calPoll.data, calPoll.error, calPoll.updated,
+    noticePoll.data, noticePoll.error, noticePoll.updated,
     ranks, rankPoll.error, soItems, hotTabs, hot.id, hot.items,
     ah.id, ah.items,
   ]);
@@ -202,18 +235,19 @@ export function EventCockpit() {
         className={cn(
           "inline-flex h-6 items-center gap-1 rounded border border-slate-700/60 px-2 text-[12px] text-slate-400 transition-colors hover:border-primary/50 hover:text-primary",
         )}
-        title="重拉日历和热榜"
+        title="重拉日历、公告和热榜"
       >
         <RefreshCw className="h-3 w-3" />
         刷新
       </button>
       <AskAiButton
         context=""
-        getContext={() => packEventContext(calPoll.data, ranks, hot.items, ah.items)}
+        getContext={() => packEventContext(calPoll.data, noticePoll.data, ranks, hot.items, ah.items)}
         label="问 AI"
         scopeKey="event"
         suggestions={[
           "近几日财经日历里哪些值得盯?",
+          "交易所公告里哪些保证金或涨跌停有变?",
           "结合快讯和热榜, 日历里哪些和新闻对得上?",
           "X起爆和国内热榜里哪些跟盘面有关?",
         ]}

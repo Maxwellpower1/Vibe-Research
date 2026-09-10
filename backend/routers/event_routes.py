@@ -1,4 +1,7 @@
-"""Event cockpit HTTP: calendar + hot ranks. Keys event_cal / event_rank."""
+"""Event cockpit HTTP: calendar + notices + hot ranks.
+
+Keys event_cal / event_notice / event_rank. Not warmup, not quote hub.
+"""
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
@@ -6,6 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 from fastapi import APIRouter, HTTPException
 
 import event_cal
+import event_notice
 import event_rank
 from api_common import _cached, _serve
 
@@ -46,6 +50,22 @@ def event_calendar():
     )
     if not data:
         raise HTTPException(502, "连不上财经日历")
+    return {"data": data}
+
+
+@router.get("/api/event/notices")
+def event_notices():
+    """NoticeHub public timeline. Key event_notice/list, 300s. No login filters."""
+    data = _part(
+        "event_notice",
+        "list",
+        300,
+        event_notice.notices,
+        event_notice.notices_ok,
+        "连不上交易所公告",
+    )
+    if not data:
+        raise HTTPException(502, "连不上交易所公告")
     return {"data": data}
 
 

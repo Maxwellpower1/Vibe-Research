@@ -399,6 +399,21 @@ export interface EventCalBoard {
   count: number;
   src?: string;
 }
+export interface EventNoticeItem {
+  id: string;
+  exchange: string;
+  title: string;
+  summary?: string | null;
+  impact?: string;
+  types?: string[];
+  published?: string;
+  url?: string;
+}
+export interface EventNoticeBoard {
+  items: EventNoticeItem[];
+  count: number;
+  src?: string;
+}
 export interface EventRankItem {
   rank: number;
   title: string;
@@ -1665,6 +1680,7 @@ export const api = {
     return resp.blob();
   },
   eventCalendar: () => get<EventCalBoard>("/event/calendar"),
+  eventNotices: () => get<EventNoticeBoard>("/event/notices"),
   eventRanks: (part?: string) =>
     get<EventRankBoard>(`/event/ranks${part ? `?part=${encodeURIComponent(part)}` : ""}`),
   dxxBoard: () => get<DxxBoard>("/dxx/board"),

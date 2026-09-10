@@ -15,8 +15,11 @@ test("event page reuses telegraphHub and event calendar", () => {
   assert.match(page, /peekTelegraphItems/);
   assert.match(page, /FEED_SOURCES/);
   assert.match(page, /EventCalPanel/);
+  assert.match(page, /EventNoticePanel/);
   assert.match(page, /api\.eventCalendar/);
-  assert.ok(page.indexOf("event-cal") < page.indexOf("event-news"), "财经日历在左");
+  assert.match(page, /api\.eventNotices/);
+  assert.ok(page.indexOf("event-cal") < page.indexOf("event-notice"), "财经日历在左");
+  assert.ok(page.indexOf("event-notice") < page.indexOf("event-news"), "公告在日历右、新闻左");
   const cal = readFileSync(join(root, "src/components/event/EventCalPanel.tsx"), "utf8");
   assert.match(cal, /export function labelCalDay/);
   assert.match(cal, /今天/);
@@ -28,6 +31,13 @@ test("event page reuses telegraphHub and event calendar", () => {
   assert.match(cal, /text-\[13px\] leading-snug/, "日历正文比驾驶舱默认 11px 大一档");
   assert.match(api, /eventCalendar/);
   assert.match(api, /\/event\/calendar/);
+  assert.match(api, /eventNotices/);
+  assert.match(api, /\/event\/notices/);
+  const notice = readFileSync(join(root, "src/components/event/EventNoticePanel.tsx"), "utf8");
+  assert.match(notice, /export function EventNoticePanel/);
+  assert.match(notice, /select-text/);
+  assert.match(notice, /ExternalLink/);
+  assert.doesNotMatch(notice, /useQuotes|quoteHub|product=|exchange=/);
   assert.doesNotMatch(page, /clsTelegraph\(/);
   assert.doesNotMatch(page, /marketLives\(/);
   assert.doesNotMatch(page, /useQuotes/);
