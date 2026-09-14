@@ -80,7 +80,7 @@ def ovlab_future_ts(
         ..., min_length=1, max_length=32, description="标的代码, 如 MA"
     ),
 ):
-    """OpenVlab 单品种期货期限结构 (future-ts/{prodUnd})。缓存 5 分钟。"""
+    """OpenVlab 单品种期货期限结构 (future-ts/{prodUnd})。盘中 60 秒，休市冻结。"""
     return _ovlab_call(
         lambda: ovlab.get_future_term_structure(prod_und.strip()), "期货期限结构"
     )

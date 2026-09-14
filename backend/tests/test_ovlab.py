@@ -587,6 +587,16 @@ def test_get_option_daily_empty_code():
     assert ovlab.get_option_daily("   ") == {}
 
 
+def test_future_ts_ttl_60(monkeypatch):
+    """期限结构画的期货价: 盘中 60s, 不是默认 5 分钟."""
+    monkeypatch.setattr(ovlab, "deriv_market_open", lambda: True)
+    monkeypatch.setattr(ovlab, "_get", lambda *a, **k: {"202609": {"future_tday": 1}})
+    t0 = time.monotonic()
+    ovlab.get_future_term_structure("AG")
+    exp, _, _ = ovlab._CACHE._data["ovlab_future_ts::AG"]
+    assert 55 <= exp - t0 <= 65
+
+
 # ---------- term-structure ----------
 
 _TS_SURFACE = {

@@ -234,7 +234,7 @@ def get_future_term_structures_all() -> dict[str, Any]:
 
 
 def get_future_term_structure(prod_und: str) -> dict[str, Any]:
-    """单个标的的期货期限结构 (future-ts/{prodUnd}). 含缓存 5 分钟."""
+    """单个标的的期货期限结构 (future-ts/{prodUnd}). 盘中 60s, 休市冻结."""
     prod_und = (prod_und or "").strip()
     if not prod_und:
         return {}
@@ -242,6 +242,7 @@ def get_future_term_structure(prod_und: str) -> dict[str, Any]:
         f"ovlab_future_ts::{prod_und}",
         lambda: _get(f"future-ts/{prod_und}"),
         valid=lambda v: isinstance(v, dict),
+        ttl=60,
     )
 
 

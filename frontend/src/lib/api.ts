@@ -1849,6 +1849,7 @@ export const api = {
   investorQa: (code: string) => get<QaRow[]>(`/investor-qa?code=${code}`),
   // OpenVlab 期权 / 期货波动率
   ovlabMarket: () => get<OvlabMarketRow[]>("/ovlab/market"),
+  /** 单品种期货期限结构. 服务端缓存 60s, 休市冻结. */
   ovlabFutureTs: (prodUnd: string) => get<OvlabFutureTs>(`/ovlab/future-ts?prod_und=${encodeURIComponent(prodUnd)}`),
   ovlabParked: () => get<OvlabParked>("/ovlab/parked"),
   ovlabArbBoard: () => get<ArbBoard>("/ovlab/arb-board"),

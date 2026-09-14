@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as echarts from "echarts";
-import { api, type OvlabFutureTs, type OvlabTermPoint, type OvlabWarehouseReceipt } from "@/lib/api";
+import { api, type OvlabDataviewTick, type OvlabFutureTs, type OvlabMarketRow, type OvlabTermPoint, type OvlabWarehouseReceipt } from "@/lib/api";
 import { usePolling } from "@/hooks/usePolling";
 import type { DerivData } from "@/hooks/useDerivData";
 import { num } from "@/components/ovlab/shared";
 import { cn } from "@/lib/utils";
-import { CellEmpty, ProdSearchSelect } from "./derivShared";
+import { CellEmpty, contractCode, findRowByUnd, ProdSearchSelect, pxNear, tickFresh } from "./derivShared";
 
 const AXIS = "#475569";
 const SPLIT = "rgba(51,65,85,0.5)";
@@ -17,17 +17,27 @@ type CurvePt = {
   fwd: number;
   fwdYd: number | null;
   oi: number | null;
+  code?: string;
 };
 
 /** 曲线有效点: 排除当日到期 (dte<1 的 forward 易失真). */
 function validSurf(curve: OvlabTermPoint[] | undefined): CurvePt[] {
   return (curve ?? [])
     .filter((p) => p.dte >= 1)
-    .map((p) => ({ exp: p.exp, dte: p.dte, fwd: p.fwd, fwdYd: p.fwdYd ?? null, oi: p.oi ?? null }));
+    .map((p) => ({ exp: p.exp, dte: p.dte, fwd: p.fwd, fwdYd: p.fwdYd ?? null, oi: p.oi ?? null, code: p.code }));
+}
+
+/** AG + 202609 -> AG2609. ETF stays the fund code. */
+export function futMonthCode(prod: string, exp: string): string {
+  const p = prod.trim().toUpperCase();
+  if (!p || /^\d+$/.test(p)) return p;
+  const ym = String(exp || "").replace(/-/g, "");
+  const tail = ym.length >= 6 ? ym.slice(-4) : ym;
+  return tail ? `${p}${tail}` : p;
 }
 
 /** OpenVlab future-ts/{prodUnd}: 按到期月的期货价 + 持仓. 对齐 /future/term-structure. */
-function parseFutTs(raw: OvlabFutureTs | null): CurvePt[] {
+function parseFutTs(raw: OvlabFutureTs | null, prod: string): CurvePt[] {
   if (!raw) return [];
   const out: CurvePt[] = [];
   for (const [exp, blk] of Object.entries(raw)) {
@@ -41,18 +51,41 @@ function parseFutTs(raw: OvlabFutureTs | null): CurvePt[] {
       fwd,
       fwdYd: num(blk.future_yday),
       oi: num(blk.oi_tday),
+      code: futMonthCode(prod, exp),
     });
   }
   return out.sort((a, b) => a.dte - b.dte);
 }
 
+function isEtf(prod: string): boolean {
+  return /^\d+$/.test(prod);
+}
+
+/** REST future-ts 做底; 新鲜 dataview 叠各月, 主力再叠行情观察同份 ctamap. ETF 不叠 (远期≠现货). */
+export function overlayCurve(
+  curve: CurvePt[],
+  ticks: Record<string, OvlabDataviewTick>,
+  rows: OvlabMarketRow[] | null | undefined,
+  sel: string,
+): CurvePt[] {
+  if (!sel || isEtf(sel) || curve.length === 0) return curve;
+  const mkt = findRowByUnd(rows, sel);
+  const mainCode = mkt ? contractCode(mkt).toUpperCase() : "";
+  const mktPx = num(mkt?.price);
+  return curve.map((p) => {
+    const code = (p.code || futMonthCode(sel, p.exp)).toUpperCase();
+    const tick = ticks[code];
+    const live = tickFresh(tick) ? num(tick?.last) : null;
+    let fwd = p.fwd;
+    if (live != null && pxNear(live, p.fwd)) fwd = live;
+    else if (code === mainCode && mktPx != null && pxNear(mktPx, p.fwd)) fwd = mktPx;
+    return fwd === p.fwd ? { ...p, code } : { ...p, fwd, code };
+  });
+}
+
 function fmtOi(v: number | null | undefined): string {
   if (v === null || v === undefined) return "-";
   return v >= 10000 ? `${(v / 10000).toFixed(1)}万` : String(Math.round(v));
-}
-
-function isEtf(prod: string): boolean {
-  return /^\d+$/.test(prod);
 }
 
 /** Index futures: OpenVlab warehouse/history is empty (no receipts). */
@@ -220,10 +253,14 @@ export function TermStructPanel({ d }: { d: DerivData }) {
   );
   const futCurve = useMemo(() => {
     if (!sel || tsPoll.data?.prod !== sel) return [];
-    return parseFutTs(tsPoll.data.months);
+    return parseFutTs(tsPoll.data.months, sel);
   }, [sel, tsPoll.data]);
 
-  const selCurve = futCurve.length > 0 ? futCurve : surfCurve;
+  const rawCurve = futCurve.length > 0 ? futCurve : surfCurve;
+  const selCurve = useMemo(
+    () => (!sel ? rawCurve : overlayCurve(rawCurve, d.ticks, d.rows, sel)),
+    [sel, rawCurve, d.ticks, d.rows],
+  );
   const oiVals = useMemo(() => selCurve.map((p) => p.oi), [selCurve]);
 
   const wrPoll = usePolling(
