@@ -8,6 +8,8 @@ mock 上游 _get / _post, 验证:
 - 空 / 非法输入安全返回
 - DependencyMissing 在缺 requests 时抛出
 """
+import hashlib
+import hmac
 import time
 from datetime import datetime
 
@@ -20,9 +22,11 @@ import ovlab
 def _clear_cache():
     ovlab._CACHE.clear()
     ovlab._SESSION = None
+    ovlab._TICKET = None
     yield
     ovlab._CACHE.clear()
     ovlab._SESSION = None
+    ovlab._TICKET = None
 
 
 # ---------- _cached ----------
@@ -738,11 +742,85 @@ def test_warehouse_receipt_empty_history(monkeypatch):
     assert out["product"] == "AU" and out["last"] is None and out["spark"] == []
 
 
+def test_sign_headers_hmac(monkeypatch):
+    """签名串是 METHOD\\n/api/path?query\\nsha256(body), 短票不进请求体."""
+    monkeypatch.setattr(ovlab, "_ticket", lambda: {"id": "tid", "secret": "sek", "exp": 10**9})
+    headers = ovlab._sign_headers("GET", "/api/ctamap-all", "")
+    digest = hashlib.sha256(b"").hexdigest()
+    canon = f"GET\n/api/ctamap-all\n{digest}"
+    expect = hmac.new(b"sek", canon.encode(), hashlib.sha256).hexdigest()
+    assert headers == {"X-Ticket-Id": "tid", "X-Sign": expect}
+    posted = ovlab._body_text({"product": "AU", "n": 1})
+    assert posted == '{"product":"AU","n":1}'
+
+
+def test_signed_get_puts_query_on_path(monkeypatch):
+    monkeypatch.setattr(ovlab, "_sign_headers", lambda method, path_q, body: {"X-Ticket-Id": "t", "X-Sign": path_q})
+    seen: dict[str, str] = {}
+
+    class Resp:
+        status_code = 200
+
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {"code": 0, "result": {"ok": 1}}
+
+    class Sess:
+        headers: dict = {}
+
+        def get(self, url, headers=None, timeout=None):
+            seen["url"] = url
+            seen["sign"] = (headers or {})["X-Sign"]
+            return Resp()
+
+        def post(self, *a, **k):
+            raise AssertionError("ticket should be stubbed")
+
+    monkeypatch.setattr(ovlab, "_http", lambda: Sess())
+    assert ovlab._get("history", params={"symbol": "AU2609", "resolution": "1"}) == {"ok": 1}
+    assert seen["url"].endswith("/api/history?symbol=AU2609&resolution=1")
+    assert seen["sign"] == "/api/history?symbol=AU2609&resolution=1"
+
+
+def test_signed_retries_once_on_460(monkeypatch):
+    monkeypatch.setattr(ovlab, "_sign_headers", lambda *a, **k: {"X-Ticket-Id": "t", "X-Sign": "s"})
+    dropped = {"n": 0}
+    monkeypatch.setattr(ovlab, "_drop_ticket", lambda: dropped.__setitem__("n", dropped["n"] + 1))
+    codes = {"n": 0}
+
+    class Resp:
+        def __init__(self, status):
+            self.status_code = status
+
+        def raise_for_status(self):
+            if self.status_code >= 400:
+                raise RuntimeError(f"http {self.status_code}")
+
+        def json(self):
+            return {"code": 0, "result": [1]}
+
+    class Sess:
+        headers: dict = {}
+
+        def get(self, *a, **k):
+            codes["n"] += 1
+            return Resp(460 if codes["n"] == 1 else 200)
+
+    monkeypatch.setattr(ovlab, "_http", lambda: Sess())
+    assert ovlab._get("ctamap-all") == [1]
+    assert codes["n"] == 2
+    assert dropped["n"] == 1
+
+
 def test_http_reuses_session(monkeypatch):
     ovlab._SESSION = None
     hits: list[str] = []
 
     class FakeResp:
+        status_code = 200
+
         def raise_for_status(self):
             return None
 
@@ -769,6 +847,7 @@ def test_http_reuses_session(monkeypatch):
                 return sess
 
     monkeypatch.setattr(ovlab, "_requests", lambda: ReqMod)
+    monkeypatch.setattr(ovlab, "_sign_headers", lambda *a, **k: {"X-Ticket-Id": "t", "X-Sign": "s"})
     try:
         ovlab._get("ctamap-all")
         ovlab._post("warehouse/history", {})

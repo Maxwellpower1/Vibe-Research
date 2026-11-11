@@ -1,6 +1,8 @@
 """OpenVlab 数据层 —— 期权 / 期货波动率市场数据(移植自 openvlab.cn 爬虫).
 
-数据源: https://www.openvlab.cn/api/* (公开 REST, 无鉴权)
+数据源: https://www.openvlab.cn/api/* (公开 REST).
+网页改成短票: 先 POST /api/security/client-ticket, 每个请求带
+X-Ticket-Id + X-Sign (HMAC-SHA256 over METHOD\\npath?query\\nsha256(body)).
 - /api/ctamap-all          市场页主表格, 全部品种概览
 - /api/dto/{prodUnd}       单个标的详细数据, 如 510300
 - /api/volatility-ts-all   波动率期限结构汇总
@@ -15,11 +17,14 @@
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import json
 import logging
 import math
 import threading
 import time
+from urllib.parse import urlencode
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from typing import Any
@@ -82,6 +87,9 @@ def _requests():
 
 _SESSION = None
 _SESSION_LOCK = threading.Lock()
+_TICKET: dict[str, Any] | None = None
+_TICKET_LOCK = threading.Lock()
+_TICKET_PATH = "security/client-ticket"
 
 
 def _http():
@@ -140,39 +148,116 @@ def _cached(key: str, fn, valid=is_nonempty, ttl: float | None = None):
         raise
 
 
-def _get(path: str, params: dict[str, Any] | None = None, timeout: float = 20.0) -> Any:
-    """统一 GET, 校验 openvlab 的 {code, result, message} 响应壳."""
-    url = f"{BASE_URL}{API_PREFIX}/{path.lstrip('/')}"
-    logger.debug("GET %s params=%s", url, params)
-    resp = _http().get(url, params=params, timeout=timeout)
+def _qs(params: dict[str, Any] | None) -> str:
+    """Query string in insertion order. Skip None. Bools are true/false."""
+    if not params:
+        return ""
+    pairs: list[tuple[str, str]] = []
+    for key, val in params.items():
+        if val is None:
+            continue
+        if isinstance(val, bool):
+            text = "true" if val else "false"
+        else:
+            text = str(val)
+        pairs.append((str(key), text))
+    return urlencode(pairs)
+
+
+def _body_text(body: Any) -> str:
+    """JSON.stringify-compatible body. POST always sends an object."""
+    if body is None:
+        body = {}
+    return json.dumps(body, ensure_ascii=False, separators=(",", ":"))
+
+
+def _drop_ticket() -> None:
+    global _TICKET
+    with _TICKET_LOCK:
+        _TICKET = None
+
+
+def _ticket() -> dict[str, Any]:
+    """Short-lived client ticket. Refresh when under 30s remains."""
+    global _TICKET
+    now = time.monotonic()
+    with _TICKET_LOCK:
+        if _TICKET and float(_TICKET["exp"]) - now > 30:
+            return _TICKET
+        resp = _http().post(
+            f"{BASE_URL}{API_PREFIX}/{_TICKET_PATH}",
+            data=b"",
+            headers={"Accept": "application/json"},
+            timeout=15,
+        )
+        resp.raise_for_status()
+        payload = resp.json()
+        result = payload.get("result") if isinstance(payload, dict) else None
+        if not isinstance(result, dict) or payload.get("code") not in (0, "0"):
+            raise RuntimeError(
+                f"openvlab ticket failed: {payload.get('message') if isinstance(payload, dict) else payload}"
+            )
+        ticket_id = str(result.get("ticket_id") or "")
+        secret = str(result.get("secret") or "")
+        expires = float(result.get("expires_in") or 0)
+        if not ticket_id or not secret or expires <= 0:
+            raise RuntimeError("openvlab ticket response invalid")
+        _TICKET = {"id": ticket_id, "secret": secret, "exp": time.monotonic() + expires}
+        return _TICKET
+
+
+def _sign_headers(method: str, path_q: str, body_text: str) -> dict[str, str]:
+    """X-Ticket-Id + X-Sign. Canonical is METHOD\\npath?query\\nsha256(body)."""
+    ticket = _ticket()
+    digest = hashlib.sha256(body_text.encode()).hexdigest()
+    canon = f"{method.upper()}\n{path_q}\n{digest}"
+    sign = hmac.new(str(ticket["secret"]).encode(), canon.encode(), hashlib.sha256).hexdigest()
+    return {"X-Ticket-Id": str(ticket["id"]), "X-Sign": sign}
+
+
+def _signed(method: str, path: str, *, params: dict[str, Any] | None, body_text: str, timeout: float) -> Any:
+    """One signed call. A 460 drops the ticket and retries once."""
+    rel = path.lstrip("/")
+    if rel == _TICKET_PATH or rel.endswith("/" + _TICKET_PATH):
+        raise RuntimeError("refusing to sign the ticket endpoint")
+    path_q = f"{API_PREFIX}/{rel}"
+    qs = _qs(params)
+    if qs:
+        path_q = f"{path_q}?{qs}"
+    url = f"{BASE_URL}{path_q}"
+    resp = None
+    for attempt in range(2):
+        headers = _sign_headers(method, path_q, body_text)
+        if method == "GET":
+            resp = _http().get(url, headers=headers, timeout=timeout)
+        else:
+            headers["Content-Type"] = "application/json"
+            resp = _http().post(url, data=body_text.encode(), headers=headers, timeout=timeout)
+        if resp.status_code == 460 and attempt == 0:
+            _drop_ticket()
+            continue
+        break
+    assert resp is not None
     resp.raise_for_status()
     payload = resp.json()
-    if payload.get("code") != 0:
-        raise RuntimeError(
-            f"openvlab API error on {path}: code={payload.get('code')} "
-            f"message={payload.get('message', 'unknown error')}"
-        )
+    if not isinstance(payload, dict) or payload.get("code") not in (0, "0"):
+        message = payload.get("message", "unknown error") if isinstance(payload, dict) else payload
+        code = payload.get("code") if isinstance(payload, dict) else None
+        raise RuntimeError(f"openvlab API error on {path}: code={code} message={message}")
     return payload.get("result")
+
+
+def _get(path: str, params: dict[str, Any] | None = None, timeout: float = 20.0) -> Any:
+    """统一 GET, 校验 openvlab 的 {code, result, message} 响应壳."""
+    logger.debug("GET %s params=%s", path, params)
+    return _signed("GET", path, params=params, body_text="", timeout=timeout)
 
 
 def _post(path: str, body: dict[str, Any] | None = None, timeout: float = 25.0) -> Any:
     """统一 POST (JSON body), 校验响应壳. 用于 warehouse/last-bars/flow-data 等."""
-    url = f"{BASE_URL}{API_PREFIX}/{path.lstrip('/')}"
-    logger.debug("POST %s body=%s", url, body)
-    resp = _http().post(
-        url,
-        json=body or {},
-        headers={"Content-Type": "application/json"},
-        timeout=timeout,
-    )
-    resp.raise_for_status()
-    payload = resp.json()
-    if payload.get("code") != 0:
-        raise RuntimeError(
-            f"openvlab API error on {path}: code={payload.get('code')} "
-            f"message={payload.get('message', 'unknown error')}"
-        )
-    return payload.get("result")
+    text = _body_text(body)
+    logger.debug("POST %s", path)
+    return _signed("POST", path, params=None, body_text=text, timeout=timeout)
 
 
 def get_market_overview() -> list[dict[str, Any]]:

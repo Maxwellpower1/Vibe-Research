@@ -104,7 +104,7 @@ Vibe-Research 把三套公开数据源**直接集成进仓库**——`git clone`
 
 ### 期权/期货 · OpenVlab
 
-- 接入 [openvlab.cn](https://www.openvlab.cn/market) 的全部公开 REST 接口（无鉴权），并入 `backend/ovlab.py`：
+- 接入 [openvlab.cn](https://www.openvlab.cn/market) 的公开 REST，并入 `backend/ovlab.py`。每个请求先领短票再签名（`X-Ticket-Id` / `X-Sign`）：
   - **市场概览** `GET /api/ovlab/market` — 全部品种现价 / 涨跌 / 平值隐波 / 隐波百分位 / 22 日实波 / VolAlphaT / Carry / 偏度及百分位 / 主力合约 / 到期日 / 夜盘 / 境外
   - **单品种详情** `GET /api/ovlab/detail?prod_und=510300` — dto（含主力合约月份、希腊字母、隐波曲线、各合约报价）
   - **期权波动率期限结构** `GET /api/ovlab/volatility-ts`
