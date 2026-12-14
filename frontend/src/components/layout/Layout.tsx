@@ -1,21 +1,16 @@
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, Outlet, useLocation, useSearchParams } from "react-router-dom";
 import {
-  BookOpen,
   CandlestickChart,
   Cpu,
-  Database,
-  FlaskConical,
   FileSpreadsheet,
   GitCompare,
-  Globe2,
   Radio,
   Ship,
   Zap,
   LineChart,
   MoreHorizontal,
   Plug,
-  Wallet,
   type LucideIcon,
 } from "lucide-react";
 import { PageFallback } from "@/components/ui/PageFallback";
@@ -28,17 +23,12 @@ import { cn } from "@/lib/utils";
 const NAV_ICONS: Record<string, LucideIcon> = {
   "/a-share": CandlestickChart,
   "/fin": FileSpreadsheet,
-  "/us-market": Globe2,
   "/macro": Ship,
-  "/research": BookOpen,
-  "/backtest": FlaskConical,
-  "/data": Database,
   "/ai-watch": Cpu,
   "/derivatives": LineChart,
   "/arb": GitCompare,
   "/event": Radio,
   "/dxx": Zap,
-  "/portfolio": Wallet,
   "/settings": Plug,
 };
 

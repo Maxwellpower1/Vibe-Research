@@ -35,14 +35,10 @@ It does not make decisions for you. It pulls together quotes, analyst reports, v
 | 🤖&nbsp;**AI Watch** | OpenRouter public-cloud token share · TrakToken LLM price trend / cut events · AA model table + intelligence×cost scatter (optional key) · AI infra CapEx/ROI (SEC + labeled forecast) · [AIHOT](https://aihot.virxact.com/all) feed + [topics](https://aihot.virxact.com/topics) (same `event_rank/aihot` key as `/event`) |
 | 📡&nbsp;**News&nbsp;Radar** | Review news cell: CLS + Sina/Wallstreetcn 7×24 (tags + NEW) |
 | ⭐&nbsp;**Watchlist** | **Paste a whole batch of tickers at once** (commas, spaces or newlines) · one-screen table (price, change, PE, PB, turnover) · **live quotes toggle** (top right, off by default; refreshes every 3s during trading hours, auto-pauses outside them and when the tab is hidden) · hand the whole list to your AI. Stored locally |
-| 💼&nbsp;**Portfolio** | Enter cost and size, see live P&L · closed-position log (local only, never uploaded). **Futures account**: CTP read-only |
-| 🌊&nbsp;**Options/Futures** | Header `/derivatives` (next to A-share; old `/ovlab` bookmarks redirect): one-screen cockpit — market watch (parked-capital: futures = OI×price×mult×9qihuo exchange margin, ETF = shares × last), near-expiry calendar, term structure + warehouse receipts, flow alerts, T-quote (LC IV smile + ATM term on the left, same tquote, OpenVlab hover cards) with option/underlying charts. OpenVlab public REST; MQTT overlays REST in memory (`VR_OVLAB_MQTT=0` off). CTP stays on Portfolio |
+| 🌊&nbsp;**Options/Futures** | Header `/derivatives` (next to A-share; old `/ovlab` bookmarks redirect): one-screen cockpit — market watch (parked-capital: futures = OI×price×mult×9qihuo exchange margin, ETF = shares × last), near-expiry calendar, term structure + warehouse receipts, flow alerts, T-quote (LC IV smile + ATM term on the left, same tquote, OpenVlab hover cards) with option/underlying charts. OpenVlab public REST; MQTT overlays REST in memory (`VR_OVLAB_MQTT=0` off). |
 | ⚖️&nbsp;**Arb** | Header `/arb` (next to Options/Futures): one-screen cockpit — calendar spreads, inter-commodity spreads, index/ETF basis + Sunsirs spot/basis, click a pair for spread chart + warehouse receipts. OpenVlab `future-ts` board; cash legs use the quote hub. Facts only, no scores |
 | 🗞️&nbsp;**News** | Header `/event` (next to Arb): economic calendar (same Duanxianxia timeline as Jiuyan) + exchange notices (NoticeHub public timeline) + live news in three equal lanes (CLS / Sina / Jin10, same telegraph hub) + hot ranks (SoPilot / NewsNow+REBANG merged, 微博/知乎/金十 deduped / [AIHOT](https://aihot.virxact.com/all)) |
 | ⚡&nbsp;**Duanxianxia** | Header `/dxx` (next to News): auction seals, limit-up tape, upstream emotion fields (not our scores), plate strength, review/mining hit counts. Public no-login feeds only. Click a code for A-share charts |
-| 🔬&nbsp;**Research desk** | Header `/research`: correlation heatmap · ETF look-through (Eastmoney full book / SEC N-PORT) · 13F QoQ · Stooq/Baostock/pykrx candles. Public filings only; holdings are stale by construction |
-| 🧪&nbsp;**Backtest** | Header `/backtest`: account + factor + model. Weekly/monthly factor rebalance uses the last session of the trading week/month. Default ST / new-list screen. `top_k` target weights, name cap, industry-neutral, Sortino. Optional LightGBM scores feed the same matcher. Grid fits on the IS cut |
-| 🗄️&nbsp;**Data** | More menu `/data`: local calendar, daily-bar coverage, experiments. Can fill the last 3y of closed bars for the A-share universe |
 | 🔌&nbsp;**Bring Your AI** | Subscription mode (local CLI, no API key) · API mode (any OpenAI-compatible endpoint) · MCP (mount into Claude Code and other agents) |
 
 > **Built-in analysis framework**: when your AI analyzes a stock it organizes findings across five dimensions — valuation, fund flows, earnings quality, industry cycle, catalysts and risks.
@@ -66,11 +62,10 @@ Three public data toolkits are **vendored directly into this repo** — `git clo
 ### US / HK data · global-stock-data
 
 - Lives in [`global-stock-data/`](global-stock-data/) (v2.0.3). 13 data layers, 30+ endpoints, 11 sources, no auth required — quotes, candles, technicals, financial statements, options (CBOE official chain with full Greeks and 0DTE flow), FINRA short volume, SEC EDGAR filing stream + **EDGAR frames screener**, US/HK movers boards. Every source is labeled with its compliance tier.
-- Dashboard: US page hosts EDGAR Screener, movers, and selected-ticker options; stock page shows US daily candles (`/api/global/us/kline` Sina). Research desk: `/api/research/*` (correlation, ETF holdings, 13F QoQ, extra klines).
-- `backend/gstock.py` + `gstock_deep/`: global indices, US/HK quotes & key metrics, **Yahoo valuation/analyst/holders** (quoteSummary only; empty if Yahoo is down), **3-statement summaries & fund flow**, **CBOE options 0DTE/unusual flow**, **SEC filings / earnings calendar**, **Yahoo stock news (RSS fallback when crumb is blocked)**.
+- Stock page shows US/HK/KR quotes (KR needs `.KS`, e.g. `005930.KS`) and US daily candles (`/api/global/us/kline` Sina). Taiwan via US ADRs (e.g. `TSM`).
+- `backend/gstock.py` + `gstock_deep/`: global indices, US/HK quotes & key metrics, **Yahoo valuation/analyst/holders** (quoteSummary only; empty if Yahoo is down), **3-statement summaries & fund flow**, **CBOE options 0DTE/unusual flow**, **per-ticker SEC filings**, **Yahoo stock news (RSS fallback when crumb is blocked)**.
 - Set `VR_SEC_CONTACT="Name you@example.com"` for SEC endpoints.
 - **CBOE options**: compliance tier C — personal research only; commercial use needs a Cboe license. Delayed data, not for live trading.
-- **Korean stocks**: append `.KS` (e.g. `005930.KS`); quotes plus daily bars on the research desk (`pip install pykrx`). Taiwan via US ADRs (e.g. `TSM`).
 - **Upstream**: <https://github.com/simonlin1212/global-stock-data>
 
 ### Global news · investment-news
@@ -96,11 +91,10 @@ Vibe-Research/
 │   ├── gstock_deep/     valuation / statements / SEC / short / calendar
 │   ├── newsradar.py     News radar
 │   ├── market.py        Market breadth + sector fund flows + global indices
-│   ├── portfolio.py     Portfolio (stored in your local user directory)
-│   ├── tools.py         AI tool layer (49 data tools, shared by chat / MCP)
+│   ├── tools.py         AI tool layer (shared by chat / MCP)
 │   ├── chat.py          In-app AI (OpenAI-compatible function calling)
 │   └── mcp_server.py    MCP server (for Claude Code and other agents)
-└── frontend/          Vite + React 19 + TS + Tailwind :5899; K/minute on lightweight-charts, heatmaps/term-structure on ECharts
+└── frontend/          Vite + React 19 + TS + Tailwind :5899; K/minute on lightweight-charts, term structure and treasury curve on ECharts
 ```
 
 **Tiered dependencies**: quotes (Tencent) and reports/filings (Eastmoney) work with a minimal install. `akshare` / `mootdx` are imported lazily — if missing, only those endpoints return 501 with an install hint; the service still runs.
@@ -162,8 +156,8 @@ See [CHANGELOG.md](./CHANGELOG.md). The single source of truth for the version i
 - Objective data aggregation and public-ranking display only: **no stock recommendations, no price predictions, no trade timing, no return promises, no subjective scoring.** Neutral by design.
 - Limit-up lists and turnover rankings are **objective public data** (the same numbers Eastmoney and Tonghuashun publish); the product displays them as-is with nothing attached.
 - All analytical direction comes from the AI *you* configure, not from this project. There are no buy/sell buttons in the UI, and valuation percentiles mark position only — no lines suggesting when to act.
-- **Your portfolio, watchlist and API keys stay on your machine.** Nothing is uploaded; nothing enters the repo.
-- Portfolio defaults to `~/.vibe-research/` (override with `VR_DATA_DIR`) — outside the project folder, so re-downloading or overwriting the project never loses your data.
+- **Your watchlist and API keys stay on your machine.** Nothing is uploaded; nothing enters the repo.
+- Local cache defaults to `~/.vibe-research/` (override with `VR_DATA_DIR`) — outside the project folder, so re-downloading or overwriting the project never loses it.
 
 ## Related Projects
 

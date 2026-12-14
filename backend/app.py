@@ -46,7 +46,6 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-import portfolio as pf
 import review_mail
 import review_warmup
 import trading_calendar
@@ -55,7 +54,6 @@ from routers import (
     ai,
     ai_watch_routes,
     ashare,
-    backtest_routes,
     core,
     dxx_routes,
     event_routes,
@@ -64,8 +62,6 @@ from routers import (
     global_routes,
     market_routes,
     ovlab_routes,
-    portfolio,
-    research_routes,
     ths_routes,
 )
 from version import read_version
@@ -73,9 +69,6 @@ from version import read_version
 __version__ = read_version()
 
 app = FastAPI(title="Vibe-Research API", version=__version__)
-
-# 每半小时后台刷新持仓数据
-pf.start_scheduler(1800)
 
 # CORS：默认放开（本地自托管友好）；公网部署时用 VR_ALLOW_ORIGINS 收紧成白名单。
 #   例：VR_ALLOW_ORIGINS="https://myhost"  （逗号分隔多个）
@@ -90,7 +83,7 @@ app.add_middleware(
 )
 
 # 可选鉴权：设了 VR_API_KEY 就要求所有 /api/* 带 `Authorization: Bearer <key>`
-#   （本地自托管不设=开放；公网部署务必设，否则别人能读你的持仓/调你的后端）。
+#   （本地自托管不设=开放；公网部署务必设，否则别人能调你的后端）。
 _API_KEY = os.environ.get("VR_API_KEY", "").strip()
 
 
@@ -112,7 +105,6 @@ async def _require_api_key(request: Request, call_next):
 
 app.include_router(core.router)
 app.include_router(ai.router)
-app.include_router(portfolio.router)
 app.include_router(market_routes.router)
 app.include_router(global_routes.router)
 app.include_router(ashare.router)
@@ -122,8 +114,6 @@ app.include_router(dxx_routes.router)
 app.include_router(fino_routes.router)
 app.include_router(ai_watch_routes.router)
 app.include_router(fin_routes.router)
-app.include_router(research_routes.router)
-app.include_router(backtest_routes.router)
 app.include_router(ths_routes.router)
 
 # A-share calendar first so mail/warmup skip holidays (weekend fallback if fetch fails).

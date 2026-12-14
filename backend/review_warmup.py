@@ -1,7 +1,7 @@
 """Daily Review cache warmup — keep hot paths filled so the first UI paint is fast.
 
 Design:
-- Daemon thread, same style as portfolio.start_scheduler.
+- Daemon thread, started from app lifespan.
 - Session-aware interval: denser in A-share continuous auction, sparse otherwise.
 - Only warms shared market caches (no per-user watchlist / no stock-specific K lines).
 - Disable with VR_REVIEW_WARMUP=0.

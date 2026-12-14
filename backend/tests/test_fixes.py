@@ -1,5 +1,5 @@
 """审计修复回归测（2026-07-05，全部离线）：
-鉴权中间件 / 持仓 CRUD 与坏文件降级 / 估值脏数据防护 / 涨停池脏数值 /
+鉴权中间件 / 估值脏数据防护 / 涨停池脏数值 /
 空结果不缓存 / akshare 缺失降级 / 无 index 工具调用归位 / CLI 流式超时。
 """
 import pytest
@@ -10,7 +10,6 @@ import astock
 import chat
 import cli_runtime
 import market
-import portfolio as pf
 
 client = TestClient(app_module.app)
 
@@ -24,78 +23,6 @@ def test_api_key_auth(monkeypatch):
     assert client.get("/api/quote?codes=abc", headers={"Authorization": "Bearer wrong"}).status_code == 401
     # 正确 key → 通过鉴权、走到参数校验层（400 而非 401，不联网）
     assert client.get("/api/quote?codes=abc", headers={"Authorization": "Bearer sekret"}).status_code == 400
-
-
-# ── 持仓：本地 JSON CRUD（不联网，行情打桩） ────────────────────────
-
-@pytest.fixture()
-def tmp_pf(tmp_path, monkeypatch):
-    monkeypatch.setattr(pf, "CACHE_DIR", str(tmp_path))
-    monkeypatch.setattr(pf, "PF_FILE", str(tmp_path / "portfolio.json"))
-    monkeypatch.setattr(astock, "tencent_quote", lambda codes: {c: {"name": f"股{c}", "price": 10.0} for c in codes})
-    return tmp_path
-
-
-def test_portfolio_crud_roundtrip(tmp_pf):
-    assert client.get("/api/portfolio").json()["data"]["holdings"] == []
-
-    r = client.post("/api/portfolio/holding", json={"code": "600519", "shares": 100, "cost": 8.0})
-    assert r.status_code == 200
-    h = r.json()["data"]["holdings"][0]
-    assert h["code"] == "600519"
-    assert h["pnl"] == pytest.approx((10.0 - 8.0) * 100)
-
-    # 同代码加仓 → 加权平均成本
-    client.post("/api/portfolio/holding", json={"code": "600519", "shares": 100, "cost": 12.0})
-    h = client.get("/api/portfolio").json()["data"]["holdings"][0]
-    assert h["shares"] == 200
-    assert h["cost"] == pytest.approx(10.0)
-
-    r = client.post("/api/portfolio/close", json={"code": "600519", "date": "2026-07-05", "price": 11.0, "shares": 200, "cost": 10.0})
-    assert r.status_code == 200
-    assert r.json()["data"]["closed"][0]["pnl"] == pytest.approx(200.0)
-
-    assert client.delete("/api/portfolio/holding?code=600519").json()["data"]["holdings"] == []
-    assert client.delete("/api/portfolio/close?index=0").json()["data"]["closed"] == []
-    assert client.post("/api/portfolio/refresh").status_code == 200
-
-
-def test_portfolio_add_validation(tmp_pf):
-    assert client.post("/api/portfolio/holding", json={"code": "abc", "shares": 1, "cost": 1}).status_code == 400
-    assert client.post("/api/portfolio/holding", json={"code": "600519", "shares": 0, "cost": 1}).status_code == 400
-
-
-def test_portfolio_corrupt_file_returns_empty(tmp_pf):
-    (tmp_pf / "portfolio.json").write_text("{broken json", encoding="utf-8")
-    r = client.get("/api/portfolio")
-    assert r.status_code == 200
-    assert r.json()["data"]["holdings"] == []
-
-
-# ── issue #13：加仓合并成本保留 4 位小数（ETF/基金成本常见 3-4 位） ──
-
-def test_portfolio_merge_cost_keeps_4_decimals(tmp_pf):
-    client.post("/api/portfolio/holding", json={"code": "510300", "shares": 100, "cost": 1.0001})
-    client.post("/api/portfolio/holding", json={"code": "510300", "shares": 100, "cost": 1.0003})
-    h = client.get("/api/portfolio").json()["data"]["holdings"][0]
-    assert h["cost"] == pytest.approx(1.0002, abs=1e-9)
-
-
-# ── issue #12：旧版数据在仓库内 .cache/，重下载会丢 → 自动迁到用户目录 ──
-
-def test_portfolio_legacy_migration(tmp_path, monkeypatch):
-    old = tmp_path / "repo-cache" / "portfolio.json"
-    old.parent.mkdir()
-    old.write_text('{"holdings": [{"code": "600519", "shares": 100, "cost": 8.0}]}', encoding="utf-8")
-    monkeypatch.setattr(pf, "_OLD_PF_FILE", str(old))
-    monkeypatch.setattr(pf, "CACHE_DIR", str(tmp_path / "userdata"))
-    monkeypatch.setattr(pf, "PF_FILE", str(tmp_path / "userdata" / "portfolio.json"))
-    pf._migrate_legacy()
-    assert pf._load()["holdings"][0]["code"] == "600519"
-    # 新位置已有数据 → 再跑迁移不覆盖
-    pf._save({"holdings": []})
-    pf._migrate_legacy()
-    assert pf._load()["holdings"] == []
 
 
 # ── full_valuation：一致预期缺「均值」/ '-' 占位不再 502 ─────────────

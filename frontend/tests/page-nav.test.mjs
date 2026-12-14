@@ -13,10 +13,6 @@ test("desktop header and phone bar share PAGE_NAV", () => {
   assert.match(layout, /PAGE_NAV/);
   assert.doesNotMatch(layout, /const MOBILE_NAV/);
   assert.doesNotMatch(header, /const NAV =/);
-  assert.match(header, /to: "\/backtest"/);
-  assert.match(layout, /"\/backtest"/);
-  assert.match(header, /to: "\/data"/);
-  assert.match(layout, /"\/data"/);
   assert.match(header, /navChipClass/);
   assert.match(header, /text-\[12px\]/);
   assert.match(header, /NAV_RAIL_CLASS/);
@@ -43,8 +39,6 @@ test("/derivatives sits right after /a-share and is primary", () => {
   assert.match(eventLine, /primary: true/);
   const dxxLine = nav.split("\n").find((l) => l.includes('to: "/dxx"'));
   assert.match(dxxLine, /primary: true/);
-  const researchLine = nav.split("\n").find((l) => l.includes('to: "/research"'));
-  assert.match(researchLine, /primary: false/);
   assert.doesNotMatch(header, /OVL_TABS|parseOvlabTab/);
   const layout = readFileSync(join(root, "src/components/layout/Layout.tsx"), "utf8");
   assert.doesNotMatch(layout, /OVL_TABS|期权期货页签/);
@@ -151,60 +145,6 @@ test("A股不分复盘/K线页签, 分时日K叠在第2/3行正中", () => {
   assert.match(chart, /!isFuturesCode\(selected\)/);
 });
 
-test("A-share portfolio jumps to backtest and autostarts", () => {
-  const src = readFileSync(join(root, "src/components/portfolio/StockPortfolio.tsx"), "utf8");
-  assert.match(src, /\/backtest\?codes=/);
-  assert.match(src, /autostart=1/);
-  assert.match(src, /from=portfolio/);
-  assert.match(src, /slice\(0, 100\)/);
-  assert.match(src, /document\.hidden/);
-  assert.match(src, /visibilitychange/);
-});
-
-test("backtest page uses store cover and meta limit", () => {
-  const src = readFileSync(join(root, "src/pages/Backtest.tsx"), "utf8");
-  assert.match(src, /backtestCover/);
-  assert.match(src, /backtestMeta/);
-  assert.match(src, /FALLBACK_MAX/);
-  assert.match(src, /to="\/data"/);
-  assert.match(src, /rank_mom/);
-  assert.match(src, /top_k/);
-  assert.match(src, /ModelPanel/);
-  assert.match(src, /对照/);
-  assert.match(src, /填回表单/);
-  assert.match(src, /by_symbol/);
-  assert.match(src, /FactorPanel/);
-  assert.match(src, /stopLossPct/);
-  assert.match(src, /Tearsheet/);
-  assert.match(src, /IndexPoolButtons/);
-  assert.match(src, /useBacktestJob/);
-  assert.match(src, /EquityChart/);
-  assert.doesNotMatch(src, /from "echarts"/);
-  const job = readFileSync(join(root, "src/pages/backtest/useBacktestJob.ts"), "utf8");
-  assert.match(job, /backtestProgress/);
-  assert.match(job, /document\.hidden/);
-  assert.match(job, /visibilitychange/);
-  const tear = readFileSync(join(root, "src/pages/backtest/Tearsheet.tsx"), "utf8");
-  assert.match(tear, /月收益/);
-  assert.match(tear, /最大回撤/);
-  assert.match(tear, /gridTemplateColumns/);
-  const factor = readFileSync(join(root, "src/pages/backtest/FactorPanel.tsx"), "utf8");
-  assert.match(factor, /backtestRuns\(20, "factor"\)/);
-  assert.match(factor, /写完不改/);
-  assert.match(factor, /backtestFactorCompare/);
-  assert.match(factor, /越小越好/);
-  assert.match(factor, /IndexPoolButtons/);
-  const api = readFileSync(join(root, "src/lib/api.ts"), "utf8");
-  assert.match(api, /backtestIndexPool/);
-});
-
-test("data page sync poll is quiet and pauses when hidden", () => {
-  const data = readFileSync(join(root, "src/pages/Data.tsx"), "utf8");
-  assert.match(data, /load\(\{ quiet: true \}\)/);
-  assert.match(data, /document\.hidden/);
-  assert.match(data, /visibilitychange/);
-});
-
 test("fin window first row does not prefetch company pack", () => {
   const page = readFileSync(join(root, "src/pages/FinWindow.tsx"), "utf8");
   const ctx = readFileSync(join(root, "src/components/fin/FinContext.tsx"), "utf8");
@@ -237,13 +177,4 @@ test("Geist is Latin-only so CJK pages skip the file", () => {
   const fonts = readFileSync(join(root, "src/fonts.css"), "utf8");
   assert.match(fonts, /unicode-range/);
   assert.match(fonts, /U\+0000-00FF/);
-});
-
-test("research page form does not import echarts", () => {
-  const src = readFileSync(join(root, "src/pages/Research.tsx"), "utf8");
-  assert.doesNotMatch(src, /from "echarts"/);
-  assert.match(src, /CorrHeat/);
-  assert.match(src, /ResearchKlineChart/);
-  const charts = readFileSync(join(root, "src/pages/research/ResearchCharts.tsx"), "utf8");
-  assert.match(charts, /from "echarts"/);
 });

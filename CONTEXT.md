@@ -75,7 +75,7 @@ _Avoid_: 第二把 aihot 钥匙, iframe, 把 AIHOT 塞进 aiw_or / aiw_ttsi / ai
 _Avoid_: 第二条报价轮询, 第二把 dxx 钥匙, 塞进复盘预热, 日历再拉一份 timeline, 登录/加密接口, 把 QX 当本站评分
 
 **全球情绪**:
-加密 Alternative.me、美股 CNN Fear & Greed、日/港/金/油波动率反转分（0–100）。名单只在后端一份。复盘「涨跌分布 / 广度」格下部和美股页同一块。问 AI 叠进【宏观观察】，不另开 EXPECTED。
+加密 Alternative.me、美股 CNN Fear & Greed、日/港/金/油波动率反转分（0–100）。名单只在后端一份。画在复盘「涨跌分布 / 广度」格下部。问 AI 叠进【宏观观察】，不另开 EXPECTED。
 入口: `backend/fear_greed.py`；HTTP `GET /api/market/fear-greed`（钥匙 `fear_greed`，300s 过期再取）。不进指数目录、不进报价中心、不进预热钟。模拟分丢掉。
 _Avoid_: 第二份情绪名单, 第二条报价轮询, 把大盘股 52 周位置塞进来
 
@@ -90,7 +90,7 @@ fuyao 网关（`quota-h.10jqka.com.cn`）的快照 / 日 K / 分钟线：股票�
 _Avoid_: hexin-v 逆向, 第二条报价轮询, 199112 当统一涨跌幅
 
 **报价中心**:
-网页里全球指数 / 商品 / 自选 / K 线页 / 自选公告表共用的那一份实时报价。开市 3 秒，休市/午休拉长，订了外盘（美港日韩汇/期货）报价和分钟都 3s，行情观察同一口。顶栏跑马灯订同一口；设置 / 回测 / 数据 / 研究页退订，画上一笔，不另开轮询。间隔问 `ashareSession.hubPollMs`（交易日来自预热状态的 `trading_day`）。商品快照/分钟过期重取(TTL 2s), 不 last-good 冻死。指数目录盘中报价过期补腾讯(不再钟养冻死), 分时 TTL 2s 过期重取; 休市/午休 A 股分时仍 last-good, 收盘后最后一根早于 14:57 当没走完过期重取。港股/美/日/韩/汇分时不跟 A 股 15:00 last-good (TTL 2s 过期重取); 恒生/恒科分时轴 09:30-12:00+13:00-16:00, 15 点后继续画。腾讯分时空了 A 股指数走东财分钟。个股分时 `web.ifzq` 501 换 `ifzq` / proxy (跟日K同一套主机), 浏览器直拉也带量/额并拆累计。
+网页里全球指数 / 商品 / 自选 / K 线页 / 自选公告表共用的那一份实时报价。开市 3 秒，休市/午休拉长，订了外盘（美港日韩汇/期货）报价和分钟都 3s，行情观察同一口。顶栏跑马灯订同一口；设置页退订，画上一笔，不另开轮询。间隔问 `ashareSession.hubPollMs`（交易日来自预热状态的 `trading_day`）。商品快照/分钟过期重取(TTL 2s), 不 last-good 冻死。指数目录盘中报价过期补腾讯(不再钟养冻死), 分时 TTL 2s 过期重取; 休市/午休 A 股分时仍 last-good, 收盘后最后一根早于 14:57 当没走完过期重取。港股/美/日/韩/汇分时不跟 A 股 15:00 last-good (TTL 2s 过期重取); 恒生/恒科分时轴 09:30-12:00+13:00-16:00, 15 点后继续画。腾讯分时空了 A 股指数走东财分钟。个股分时 `web.ifzq` 501 换 `ifzq` / proxy (跟日K同一套主机), 浏览器直拉也带量/额并拆累计。
 入口: `frontend/src/lib/quoteHub.ts` 的 `useQuotes`。字段用 `pct` / `prev` / `change` / `turnover` / `amount` / `volume` / `bid` / `ask` / `bid_vol` / `ask_vol` / `open` / `high` / `low` / `amplitude` / `vol_ratio` / `limit_up` / `limit_down` / `float_mcap_yi` / `pe_static`，以及腾讯已有的 `pe_ttm` / `pb` / `mcap_yi`。同一份腾讯行透出，不另开轮询。腾讯空了的沪深北 / `hk00700` / `usAAPL` 补 easy-tdx 现价进同一把 `quote_one`。点开个股才拉五档，不扫自选表。分时右侧五档走同一把 `tdx_quote`，跟分时 `hubPollMs` 续拉当前码，日K不挂。指数目录不走扩展盘。
 K 线挂在 `/a-share` 复盘：左列「行情观察」约四成压「自选」约六成（代码/名称/现价/涨幅/涨跌/额/换/开高低走报价中心，不再用 QuoteStockRow 分时 SVG / 主力净）；右侧仍首行三成「涨跌分布 / 市场板块热点 / 板块资金流向」，下行七成正中「分时 / 日K」上下叠（同一 `AShareLightChart` `pane=charts`），右个股榜 + 涨跌停 +「主力 / 龙虎 / 资金 / 产业链」（默认主力净流入排行，本机 `ashare.review.v2`）。共用 `?code=` 与报价中心，不另开轮询；点行出图；旧 `?tab=kline` 落到这一屏。分时照期权卡：轴铺满 09:30-15:00 午休空着（恒生/恒科 09:30-12:00+13:00-16:00，日经/KOSPI 东财北京时 08:00 起），可切一日/两日。换票只画当前码的分钟点, 上一只不对齐的轴不下空白线。东财/腾讯短码 (N225 / KOSPI) 认回目录码, 比对优先 `symbol`。换票先读缓存、同码共用在途请求, 失败留上一笔不盖「K 线加载失败」, 点刷新才盖。日经/KOSPI 日K 腾讯空了走东财, 同一份 `_US_EM_MINUTE` secid, 不另开名单。（两日走腾讯 5 日分时取最近两交易日拼轴、日间断开、昨收按当日，本机 `ashare.minute.days`），量柱按当根相对上一分钟红绿（腾讯分时 O/H/L/C 同价, 不当开收）；A 股分时 T/P/额挂标题行不叠图, 分时/日K标题行右边标最新行情时间(本轮报价 time, 落盘旧戳不用, 不另开轮询); 期权分时 T/P/V/IV/OI 同样挂标题行不叠图; 价轴绕昨收对称(幅度取区间高低相对昨收的较大端, 不再垫到1%), 分时右侧价轴刻度写相对昨收/昨结的涨跌幅(>=0% 红, <0% 绿; 日K仍写价; 约 4-5 档, 不挤), 零轴虚线不在右轴再贴白标签, 淡字水印(股票名/代码)在价轴样式之后再挂, 名字只认当前码换票不留上一只, 四角标区间最高最低价和涨跌幅; A 股分时下窗画成交额(标「成交额」, 腾讯累计拆成分钟增量), 日K 下窗画成交量(轴从 0 起, 柱高跟量成正比; 对数轴只作用价)；十字右侧价签写成 价格(+/-%) 相对昨收/昨结(白底黑字, 涨跌幅单独红绿, 所有 LC 时间图同一块 `LcHoverTag`, 自带横线价签关掉, 不标距今)；期权日K/分时拆量窗, 分时持仓黄线叠在量窗（独立轴 `oi`）。加自选与复盘自选格同一套 `GET /api/fin/suggest`（名称/拼音/代码）。点其他格股票/指数/商品出分时日K（`?code=`，指数带 sh/sz/us 前缀，商品 `hf_XAU`），不写自选。商品分时走已有 `commodity-minutes`（宏观观察同一把钥匙；金银油优先通达信 tick 主连, 未装回落新浪），日K走 `future-daily`，不进腾讯 light-kline；最后一根叠报价中心现价（T/P跟着动，不另开轮询；落盘旧价不叠，等本轮行情），分时按 `hubPollMs` 静默续拉（外盘 3s；续拉失败留上一笔, 不盖「K 线加载失败」）；分时按 24h 原序，不贴 A 股 09:30-15:00；分时有额画额、只有量画量; 无量无额则价线独占窗口(不拆空量窗)。详情/公告仍从分时右上进（`?tab=detail|feed`），A 股顶栏不再切复盘/K线。
 `/api/quote` 是遗留 HTTP 适配，新页面订阅报价中心。全 A 横截面不准塞进这里。
@@ -105,17 +105,12 @@ _Avoid_: 第二份代码名单, a-share-codes 再写一处, TickFlow instruments
 **板块归属**:
 shy313 概念/行业快照，给横截面 JOIN、个股 profile、轮动反查。
 入口: `backend/ths_ext.py`。文件 `VR_DATA_DIR/ths-ext.json`（24h）。不是 TickFlow 式同步/清库。
-_Avoid_: 第二份板块 JSON, parquet 扩展表, 数据页同步按钮
+_Avoid_: 第二份板块 JSON, parquet 扩展表
 
 **横截面快照**:
 全 A 当日价 / 涨跌 / PE / PB / 市值 / 换手 + 行业概念。给选股用，先数据层。
 入口: `backend/screener_snap.py`。180 秒一把钥匙。打腾讯不写报价中心 5 秒缓存。不进复盘预热，不加 HTTP。
 _Avoid_: 第二把全 A 估值钥匙, 预热里拉 5000 只
-
-**全 A 库存**:
-标的池近 3 年已收盘日 K（和回测最长 lookback 同一窗口）。原始 OHLC 与复权因子仍写 `VR_DATA_DIR/market/`，和回测同一仓。
-入口: `backend/backtest/universe_sync.py`（`STORE_LOOKBACK` / `LOOKBACKS`）。数据页看覆盖，点一次补齐；已齐的跳过，收盘后同一按钮做增量。命令行同一条路: `python backend/fill_2y_bars.py`（可 `--index sh000905` 或跟 6 位代码）。只写已收盘 bar。不清库。不进复盘预热、不进报价中心。
-_Avoid_: 第二套 parquet 目录, 盘后 enriched 管道, 启动就扫 5000 只, 同步按钮墙
 
 **缓存键**:
 同一份数只用一把钥匙。`TTLCache` 有效值过期不删，留作上一笔：`get()` 只认热槽，`get_last()` 可读上一笔，`get_or_set(serve_last=True)` 第一次填过之后不再出网。空结果仍是短负缓存，过期就扔，不留下一笔。
@@ -133,29 +128,14 @@ _Avoid_: chat widget, LLM service, 第二条对话口当探针
 **交易日历**:
 A 股这一天开不开市。复盘邮件、预热、网页报价中心/分时中心的休市间隔只问这个，不各自判 weekday。
 入口: `backend/trading_calendar.py`。`is_cn_trading_day()` 不打网上游；后台刷新上证日 K 日期（东财 push2his，挂了走 push2delay，再挂走已有 `astock.daily_bars("sh000001")`）。网页读预热状态的 `trading_day`。
-回测加减交易日也走这里: `day_shift` / `floor_day` / `ceiling_day` / `count_day_frames`，用同一份日期集，不另开日历表。
 拿不到日历或日期超出覆盖：只判周末。
 _Avoid_: 第二份 weekday 列表、akshare 日历、Omicron / 第二套 int 日期表
 
-**回测**:
-自选 / 持仓的日线账户模拟。信号日不等于成交日。默认次日开盘。一笔共享现金。T+1、整手 100、佣金双边、印花税只卖。涨跌停看成交价对昨收带宽。净值只从现金+市值来。
-行情: `VR_DATA_DIR/market/` 分区 parquet（原始 OHLC 与复权因子分开），内存 DuckDB / Polars 查，不建 `.db`。只写已收盘 bar（`trading_calendar.last_closed_session`，15:00）。
-成分股按日快照（中证调整公告写入变动日，`members_on(asof)` 取 `<= asof` 最新一张）。财务用 `(start, end)` + 公告日，东财 F10 `NOTICE_DATE` 入库 `np` / `revenue` / `roe`。自选默认仍是静态池；勾选按日成分才回放。沪深300 基准有覆盖时是等权可交易账户（同一套撮合），没有快照才退回指数价格比。北交所 920 涨跌停按 30%。
-实验: `VR_DATA_DIR/backtest/runs/<id>/` 写完不改。账户写 config / 成交 / 净值；因子写 config / factor.json；模型写 config / model.json，可带成交 / 净值。`meta.kind` 区分 account / factor / model。作业先同步；要排队再加 `jobs.json`，不上 SQLite。
-入口: `backend/backtest/`；HTTP `GET /api/backtest/meta` · `GET /api/backtest/progress` · `GET /api/backtest/index-pool` · `POST /api/backtest/run` · `POST /api/backtest/factor` · `POST /api/backtest/factor/compare` · `POST /api/backtest/model` · `GET/DELETE /api/backtest/runs` · `GET /api/backtest/store` · `POST /api/backtest/store/members` · `POST /api/backtest/store/fundamentals`。进度在内存里, 网页在跑时轮询, 不是 TickFlow worker/SSE, 不上 jobs.json。网页 `/backtest`（账户 / 因子 / 模型）· `/data`。日 K 走 `astock.daily_bars`（与 `light_kline` 同一腾讯日 K 解析 `_tencent_daily`）。因子从这份日 K 现场算：动量 / RSI / ATR / 量比 / MACD / KDJ / 振幅 + 超额动量 / 动量加速 / 量变 / 量价相关 / 20 日振幅 + 3 条只用 OHLCV 的 WorldQuant 公式。换手率要流通股本，库存没有时算不了。
-账户策略: `hold` / `ma_cross` / `dates` / `rank_mom`（换名单、续持不调仓位）/ `top_k`（分数 → 目标权重，续持加减仓）。`top_k` 可开个股上限和行业中性（`ths_ext.profile` 末级；缺归属单独一组，不假装中性）。同一套现金、T+1、整手、涨跌停、次日开盘。模型页把 LightGBM 分数交给 `top_k`；没装 lightgbm 时接口说明。
-一键导入指数成分：东财最新名单写入 `market/members/`，并拉中证调整公告按变动日补快照（`GET /api/backtest/index-pool?history=1`）。表单填的仍是最新名单（静态池，有幸存者偏差）；勾选按日成分才用 `members_on` 回放。
-本机数据页看日历 / 标的池日 K / 按日成分 / 财务 PIT / 实验。可点补齐近 3 年、按日成分、财务 PIT，只写已收盘 bar，不清库。回测页 `GET /api/backtest/store?codes=` 看这批齐不齐，缺的跑的时候现拉。`POST /api/backtest/store/members` · `POST /api/backtest/store/fundamentals`。回测优先读库存，缺的再补。
-问 AI 工具 `run_backtest` 读成交摘要和净值。
-样本外: 参数只在切点前选；`stats_oos_fresh` 是切点后新开的一笔钱（均线仍用切点前历史）。滚动切窗每折新开账户，开着时不再叠单点切窗。回看账户实验用本机 parquet 对 `data_hash`（超过 40 只跳过，避免打开卡死服务）；因子回看只读落盘结果，不重算哈希。对不上只提示、不改 run。持仓页「回测这些」进 `/backtest?codes=&from=portfolio&autostart=1`。
-因子页：Rank IC / Pearson IC / 五档净值 / 多空，可改方向 / 分层 / 等权或因子加权；对照最多 6 个因子。周/月调仓用交易周/月最后一根，不是日历周一或月初。默认剔 ST / 退（今天的名称，有前视）和次新（这段日 K 第一根 bar，面板不够长则跳过）；账户 / 因子 / 模型同一套掩码。财务 PIT 因子（ROE/净利润/营收）按公告日。账户有止损、最长持有、月收益和回撤段、Sortino。均线 / 动量 / 模型网格只在样本内选。模型实验 `kind=model`，分数进同一套撮合。因子 / 模型实验也落 runs/，和账户分开列。写明幸存者偏差。实验条可叠对照；成交按标的汇总；可填回表单再跑。
-_Avoid_: 第二条日历, 第二条报价轮询, 重叠持有期×252/horizon 年化, SQLite/.db, 用已跑完净值切窗冒充 walk-forward, 第二份代码名单, 第二份板块 JSON, 第二套行情目录
-
 ## 就地改
 
-大文件就地改：`backend/astock.py`、`frontend/src/pages/StockData.tsx`、`frontend/src/pages/CtpPortfolio.tsx`、`frontend/src/lib/api.ts`。
+大文件就地改：`backend/astock.py`、`frontend/src/pages/StockData.tsx`、`frontend/src/lib/api.ts`。
 
-K/分时（A 股轻量图、美股日K、期权日K/分时、套利价差）和复盘资金页 ETF 份额日线、宏观 LPR 折线走 `lightweight-charts`，入口 `frontend/src/lib/lcChart.ts`。十字右侧价签一律 `LcHoverTag`（白底黑字, 涨跌幅相对昨收/昨结红绿, 不标距今）。右轴最新价红绿块由 `ChgPriceAxisPrimitive` 画在刻度字之上, 邻近刻度让开。ECharts 只留给非时间序列（期限结构、国债曲线、相关热力图、回测）。T 表 IV 微笑/期限走 `createOptionsChart`，浮窗用 React 叠在 LC 上（深色能看清即可）。格子小走势仍是手写 SVG。
+K/分时（A 股轻量图、美股日K、期权日K/分时、套利价差）和复盘资金页 ETF 份额日线、宏观 LPR 折线走 `lightweight-charts`，入口 `frontend/src/lib/lcChart.ts`。十字右侧价签一律 `LcHoverTag`（白底黑字, 涨跌幅相对昨收/昨结红绿, 不标距今）。右轴最新价红绿块由 `ChgPriceAxisPrimitive` 画在刻度字之上, 邻近刻度让开。ECharts 只留给非时间序列（期限结构、国债曲线）。T 表 IV 微笑/期限走 `createOptionsChart`，浮窗用 React 叠在 LC 上（深色能看清即可）。格子小走势仍是手写 SVG。
 
 报价中心、分时、快讯三个 hub 各自保留。`CockpitLayout` / `QuoteStockRow` 继续用。快讯只在资讯页 `/event` 看，全站不再弹窗。
 
@@ -177,16 +157,11 @@ K/分时（A 股轻量图、美股日K、期权日K/分时、套利价差）和�
 - OpenVlab MQTT：`backend/tests/test_ovlab_mqtt.py`（sidecar 三条 topic / 解析 / 不写 `ovlab_flow_alert`；SSE `/mqtt/stream` 兜底）+ `frontend/tests/ovlab-mqtt.test.mjs`（网页 `mqtt.connect` / `wss://emqx.openvlab.cn/mqtt`）+ `frontend/tests/alert-panel.test.mjs`；live 连 broker 在 `test_live.py`
 - 同花顺行情：`backend/tests/test_ths_quote.py`（市场码归位、pct 现算、缓存上一笔）+ `frontend/tests/ths-cmd-index.test.mjs`（驾驶舱指数 tab 走 `/api/ths`，不进指数目录/报价中心）
 - 品种沉淀资金：`backend/tests/test_fut_spec.py`（公式、按月保证金、复用 `future-ts`、无手写 `SPEC`、不打 `future-ts-all`、不进预热钟）+ `backend/tests/test_qihuo_fee.py`（九期网表一把 `qihuo_fee` 钥匙、乘数反推、CZCE 三位码、不进预热钟）+ `frontend/tests/ths-cmd-index.test.mjs`（股指·商品列：期货走 `/api/ovlab/parked`，ETF 走已有 `etfSharesBatch` 份额×现价）
-- 全球情绪：`backend/tests/test_fear_greed.py`（一份名单、模拟分丢掉、HTTP/问 AI 同一把 `fear_greed` 钥匙、不进预热钟）+ `frontend/tests/spark-axis.test.mjs`（涨跌分布格下部 / 美股页走 `api.fearGreed`，不进报价中心）
+- 全球情绪：`backend/tests/test_fear_greed.py`（一份名单、模拟分丢掉、HTTP/问 AI 同一把 `fear_greed` 钥匙、不进预热钟）+ `frontend/tests/spark-axis.test.mjs`（涨跌分布格下部走 `api.fearGreed`，不进报价中心）
 - 宏观 / CTFI：`backend/tests/test_ctfi.py`（官方页解析综合/CT1/CT2、一把 `ctfi` 钥匙、不进预热钟）+ `backend/tests/test_macro_board.py`（银行间/月度/美债解析、一把 `macro_board` 钥匙、不进预热钟/报价中心）+ `frontend/tests/macro-page.test.mjs`（`/macro` 走 `api.lpr` / `api.cnBondYield` treasury+policy / `api.macroBoard` / `api.ctfi` / `api.pbocSfin` / `api.nbsPmi`，LPR 折线走 lcChart；美元人民币只订 `whUSDCNY`；人行社融/统计局 PMI 不并进 `macro_board`；A 股资金页不再画利率）+ `frontend/tests/page-nav.test.mjs`
 - a-stock-data 增量：`backend/tests/test_astock_research.py`（qfq 除法、筹码期初播种、北交所登录前拒绝、新浪 JSON 尾巴、社融 `2026.1`→10 月、统计局 PMI 解析、申万 as-of；HTTP 钥匙不进预热、不碰 `macro_board`）
 - 通达信报价：`backend/tests/test_tdx_quote.py`（A 股五档 / 港美 exquote / 腾讯空了才补 / 指数目录不走扩展盘 / 金银油分时映射挂 `commodity_minutes` / 钥匙不进预热）+ `frontend/tests/tdx-quote.test.mjs`（详情各拉一次；分时右侧 `DepthRail` 跟 `hubPollMs` 续拉当前码，不 `setInterval`；金银油分时不叠新浪现货）
-- 报价中心：`frontend/tests/quote-hub.test.mjs`（K 线页 / 自选公告走 `useQuotes`；分时日K最后一根叠报价、分时静默续拉失败不盖加载失败；跑马灯在设置/回测/数据/研究退订）+ `backend/tests/test_clock_serve.py`（指数目录报价过期补腾讯）+ `backend/tests/test_light_kline_batch.py`（盘中指数分时 TTL 2s 过期重取；港股 15:00 last-good 不冻）
+- 报价中心：`frontend/tests/quote-hub.test.mjs`（K 线页 / 自选公告走 `useQuotes`；分时日K最后一根叠报价、分时静默续拉失败不盖加载失败；跑马灯在设置页退订）+ `backend/tests/test_clock_serve.py`（指数目录报价过期补腾讯）+ `backend/tests/test_light_kline_batch.py`（盘中指数分时 TTL 2s 过期重取；港股 15:00 last-good 不冻）
 - 缓存键：预热填过 `world_indices` 后，`get_global_indices` 不再打上游；热槽过期仍读上一笔（`backend/tests/test_clock_serve.py`、`backend/tests/test_cache.py`）
 - 标的池 / 横截面：`backend/tests/test_cross_section.py`（只有 `a-share-codes.json`；快照不写报价 5 秒缓存）
-- 全 A 库存：`backend/tests/test_universe_sync.py`（补齐走 `ensure_bars`，已齐跳过，不进预热）
-- 因子：`backend/tests/test_backtest_factor.py`（IC / 五档走日 K 面板，不建 enriched；周/月调仓是交易期末）
-- 可交易掩码 / 日历加减：`backend/tests/test_backtest_screen.py` · `backend/tests/test_trading_calendar.py`（不引入 Omicron）
-- 目标权重 / 模型：`backend/tests/test_backtest_matcher.py` · `backend/tests/test_backtest_model.py`（同一套撮合，不建 .db，不引入 quantide）
-- 指数成分导入：`backend/tests/test_backtest_index_pool.py`（今日快照走 members/，fetch 可注入，不扫全 A）
-- 按日成分 / 财务 PIT / 可交易基准：`backend/tests/test_backtest_pit.py`（调整公告可注入，不打中证/东财；没有快照时基准才用价格比）
+- 交易日历：`backend/tests/test_trading_calendar.py`（休市/假日，不引入 Omicron）

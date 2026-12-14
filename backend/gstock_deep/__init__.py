@@ -3,8 +3,7 @@
 覆盖:
 - Yahoo: 估值 / 分析师 / 机构持仓
 - 东财: 三表关键科目
-- SEC EDGAR: 个股申报列表 / 全市场当日流 (需 VR_SEC_CONTACT)
-- Nasdaq: 财报日历
+- SEC EDGAR: 个股申报列表 (需 VR_SEC_CONTACT)
 
 合规: 客观数据整理, 不推荐不预测. SEC 须声明 UA (VR_SEC_CONTACT).
 """
@@ -21,8 +20,7 @@ from gstock_deep.yahoo import (
 )
 from gstock_deep.eastmoney import financial_statements
 from gstock_deep.official import official_get
-from gstock_deep.sec import daily_filings, sec_filings, ticker_to_cik
-from gstock_deep.earnings import earnings_calendar, earnings_calendar_range
+from gstock_deep.sec import sec_filings, ticker_to_cik
 from gstock_deep.options import (
     assert_us_ticker,
     chain_summary,
@@ -32,8 +30,6 @@ from gstock_deep.options import (
     parse_osi,
     unusual_activity,
 )
-from gstock_deep.edgar import edgar_screener, frame_ranking, market_frame
-from gstock_deep.movers import market_movers, market_stock_list
 
 __all__ = [
     "DataNotAvailable",
@@ -47,9 +43,6 @@ __all__ = [
     "official_get",
     "ticker_to_cik",
     "sec_filings",
-    "daily_filings",
-    "earnings_calendar",
-    "earnings_calendar_range",
     "assert_us_ticker",
     "parse_osi",
     "options_chain_cboe",
@@ -57,9 +50,4 @@ __all__ = [
     "unusual_activity",
     "chain_summary",
     "options_overview",
-    "market_frame",
-    "frame_ranking",
-    "edgar_screener",
-    "market_stock_list",
-    "market_movers",
 ]

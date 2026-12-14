@@ -166,22 +166,17 @@ def test_gstock_deep_and_routers_import() -> None:
         "gstock_deep.yahoo",
         "gstock_deep.eastmoney",
         "gstock_deep.sec",
-        "gstock_deep.earnings",
         "gstock_deep.options",
-        "gstock_deep.edgar",
-        "gstock_deep.movers",
         "gstock",
         "routers.global_routes",
         "routers.market_routes",
         "astock_research",
         "routers.ashare",
         "routers.fin_routes",
-        "routers.research_routes",
         "routers.ai_watch_routes",
         "ovlab_mqtt",
         "routers.ovlab_routes",
         "routers.fino_routes",
-        "routers.portfolio",
         "routers.ai",
         "routers.core",
     ]
@@ -212,4 +207,4 @@ def test_fastapi_routes_are_bound() -> None:
     assert len(routes) > 40
     paths = [r.path for r in routes]
     assert "/api/health" in paths
-    assert "/api/global/earnings-calendar" in paths
+    assert "/api/global/us/kline" in paths

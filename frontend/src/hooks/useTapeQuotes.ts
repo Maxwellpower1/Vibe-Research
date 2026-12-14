@@ -8,10 +8,10 @@ const TAPE_CODES = [
   ...COMMODITIES.map((d) => d.code),
 ];
 
-/** Settings / backtest / data / research do not keep the hub at 5s for hf_*. */
+/** Settings does not keep the hub at 5s for hf_*. */
 export function tapeLivePath(pathname: string): boolean {
   const p = pathname || "";
-  return !["/settings", "/backtest", "/data", "/research"].some(
+  return !["/settings"].some(
     (root) => p === root || p.startsWith(`${root}/`),
   );
 }

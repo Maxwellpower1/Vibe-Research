@@ -26,26 +26,23 @@ const layoutSrc = await readFile(LAYOUT, "utf8");
 
 function tapeLivePath(pathname) {
   const p = pathname || "";
-  return !["/settings", "/backtest", "/data", "/research"].some(
+  return !["/settings"].some(
     (root) => p === root || p.startsWith(`${root}/`),
   );
 }
 
-test("tape unsubscribes the quote hub on settings/backtest/data/research", () => {
+test("tape unsubscribes the quote hub on settings", () => {
   assert.match(tapeSrc, /export function tapeLivePath/);
   assert.match(tapeSrc, /peekQuotes/);
   assert.match(tapeSrc, /useQuotes\(live \? TAPE_CODES : \[\]\)/);
-  assert.match(tapeSrc, /"\/settings", "\/backtest", "\/data", "\/research"/);
+  assert.match(tapeSrc, /"\/settings"/);
   assert.match(layoutSrc, /useTapeQuotes\(tapeLivePath\(pathname\)\)/);
   assert.equal(tapeLivePath("/a-share"), true);
   assert.equal(tapeLivePath("/macro"), true);
-  assert.equal(tapeLivePath("/us-market"), true);
-  assert.equal(tapeLivePath("/portfolio"), true);
+  assert.equal(tapeLivePath("/event"), true);
+  assert.equal(tapeLivePath("/derivatives"), true);
   assert.equal(tapeLivePath("/settings"), false);
-  assert.equal(tapeLivePath("/backtest"), false);
-  assert.equal(tapeLivePath("/data"), false);
-  assert.equal(tapeLivePath("/research"), false);
-  assert.equal(tapeLivePath("/research/foo"), false);
+  assert.equal(tapeLivePath("/settings/foo"), false);
 });
 
 test("K-line page and watchlist feed subscribe to the quote hub", () => {

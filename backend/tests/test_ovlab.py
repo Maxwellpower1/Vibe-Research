@@ -271,11 +271,13 @@ def test_last_bars_empty_codes(monkeypatch):
 def test_get_raises_on_nonzero_code(monkeypatch):
     """上游 code != 0 抛 RuntimeError."""
     class FakeResp:
+        status_code = 200
         def raise_for_status(self): pass
         def json(self): return {"code": 1, "message": "boom"}
     class FakeSess:
         def get(self, *a, **k):
             return FakeResp()
+    monkeypatch.setattr(ovlab, "_sign_headers", lambda *a, **k: {"X-Ticket-Id": "t", "X-Sign": "s"})
     monkeypatch.setattr(ovlab, "_http", lambda: FakeSess())
     with pytest.raises(RuntimeError, match="openvlab API error"):
         ovlab._get("ctamap-all")

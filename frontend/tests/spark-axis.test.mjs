@@ -140,17 +140,15 @@ test("toMinute reads datetime and compact hhmm", () => {
   assert.equal(toMinute("0931"), 9 * 60 + 31);
 });
 
-test("fear-greed hangs on breadth panel and US page, not quote hub", async () => {
+test("fear-greed hangs on breadth panel, not quote hub", async () => {
   const goods = await readFile(new URL("../src/components/cockpit/CommodityPanel.tsx", import.meta.url), "utf8");
   const breadth = await readFile(new URL("../src/components/review/ReviewSentimentPanel.tsx", import.meta.url), "utf8");
   const panel = await readFile(new URL("../src/components/cockpit/FearGreedPanel.tsx", import.meta.url), "utf8");
-  const us = await readFile(new URL("../src/pages/UsMarket.tsx", import.meta.url), "utf8");
   const api = await readFile(new URL("../src/lib/api.ts", import.meta.url), "utf8");
   assert.match(breadth, /<FearGreedPanel compact/);
   assert.match(panel, /compact \? "grid-cols-6/);
   assert.doesNotMatch(goods, /FearGreedPanel/);
   assert.doesNotMatch(goods, /\["fg", "情绪"\]/);
-  assert.match(us, /<FearGreedPanel/);
   assert.match(panel, /api\.fearGreed/);
   assert.match(panel, /usePolling/);
   assert.match(panel, /viewBox="0 0 200 124"/);
@@ -158,19 +156,6 @@ test("fear-greed hangs on breadth panel and US page, not quote hub", async () =>
   assert.doesNotMatch(panel, /useQuotes/);
   assert.match(api, /\/market\/fear-greed/);
   assert.doesNotMatch(api, /greedyfear\.com/);
-});
-
-test("US page loads quotes and kline first, detail sections on expand", async () => {
-  const us = await readFile(new URL("../src/pages/UsMarket.tsx", import.meta.url), "utf8");
-  const api = await readFile(new URL("../src/lib/api.ts", import.meta.url), "utf8");
-  assert.match(us, /useSectionOpen\("us.fundamentals"/);
-  assert.match(us, /if \(fundOpen\) void loadFund/);
-  assert.match(us, /if \(edgarOpen\) void loadEdgar/);
-  assert.match(us, /if \(boardsOpen\) void loadPanels/);
-  assert.match(us, /if \(optOpen \|\| newsOpen\) void loadOptFlow/);
-  assert.match(us, /refreshVisible/);
-  assert.match(us, /UsKlineChart/);
-  assert.doesNotMatch(us, /from "@\/lib\/lcChart"/);
   assert.doesNotMatch(api, /ovlabFutureTsAll/);
   assert.doesNotMatch(api, /ovlabVolatilityTs/);
   assert.doesNotMatch(api, /ovlabDetail/);

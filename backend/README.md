@@ -45,39 +45,10 @@ python3 -m venv .venv
 | `GET /api/stock-basic?code=` | 个股基本资料（行业/地域/概念/股本/上市日） | requests |
 | `POST /api/chat` | 系统 AI 对话（function calling，AI 自己调数据工具） | requests |
 | `POST /api/llm-probe` | 设置页连通性探测（无工具、无页面上下文，不走 /api/chat） | requests |
-| `GET /api/portfolio/ctp/status` | CTP 配置/依赖/登录状态（不主动连前置） | — |
-| `GET /api/portfolio/ctp/logs` | CTP 操作日志（`?since=` 增量轮询） | — |
-| `POST /api/portfolio/ctp/login` | **点击登录**（连前置并保持会话，不下单） | openctp-ctp |
-| `POST /api/portfolio/ctp/logout` | 退出并断开会话 | openctp-ctp |
-| `GET /api/portfolio/ctp` | 查资金/持仓（需已登录，只读）；先返回客户权益，期权市值后台算 | openctp-ctp |
-| `GET /api/portfolio/ctp/market-equity` | 轮询后台市值权益（`客户权益+多头期权市值-空头期权市值`，流控不阻塞主查询） | openctp-ctp |
-| `GET /api/portfolio/ctp/settlement?day=` | 查单日结算单（本地 `~/.vibe-research/ctp_settlements.json` 有则复用） | openctp-ctp |
-| `GET /api/portfolio/ctp/settlement/range?start=&end=` | 区间结算单 + 市值权益 / 净值 / 累计收益 / 盈亏日历 / 统计；缓存优先。日历：盈亏=`Δequity-出入金`，收益=`盈亏-手续费` | openctp-ctp |
 | `GET /api/global/stock/fundamentals?symbol=` | 美/港估值+分析师+机构持仓（Yahoo quoteSummary；挂了就空） | requests |
 | `GET /api/global/stock/statements?symbol=&statement=` | 三表关键科目（income/balance/cashflow，东财） | requests |
 | `GET /api/global/stock/sec-filings?symbol=` | 个股 SEC 申报列表（需 `VR_SEC_CONTACT`） | requests |
-| `GET /api/global/sec/daily` | 全市场 SEC 当日流 Form4/8-K/13F（需 `VR_SEC_CONTACT`） | requests |
-| `GET /api/global/earnings-calendar` | Nasdaq 财报日历 | requests |
 | `GET /api/global/us/kline?symbol=` | 美股日 K（新浪） | requests |
-| `GET /api/research/sources` | 研究桌可选包是否已装 | — |
-| `GET /api/research/kline?symbol=&source=` | Stooq / Baostock / pykrx | 可选包 |
-| `GET /api/research/correlation?codes=` | 日收益 Pearson 矩阵, 最多 12 只 | 各市场 K 线 |
-| `GET /api/research/etf-holdings?symbol=` | ETF 穿透（东财 / N-PORT） | requests；美股需 VR_SEC_CONTACT |
-| `GET /api/research/13f?manager=` | 13F 持仓 + 两季环比；`ticker=` 列持有人 | VR_SEC_CONTACT |
-| `GET /api/backtest/meta` | 回测策略 / 默认费用 / 免责声明 | — |
-| `POST /api/backtest/run` | A 股日线账户回测（次日开盘、T+1、整手、印花税只卖；`top_k` 按目标权重加减仓；`exclude_st` / `min_list_days`） | 腾讯日 K |
-| `POST /api/backtest/factor` | 因子 Rank IC / Pearson IC / 五档 / 多空（技术因子 + OHLCV 公式 + 3 条 WorldQuant，日 K 现场算；周/月=交易期末） | 本机库存 |
-| `POST /api/backtest/factor/compare` | 同一面板对照最多 6 个因子 + IC 相关 | 本机库存 |
-| `POST /api/backtest/model` | 模型研究：样本内训 LightGBM，分数进 Top-K；没装则提示 | 本机库存；可选 lightgbm |
-| `GET /api/backtest/store` | 本机日历 / 日 K 覆盖 / 实验；`?codes=` 看这批是否齐 | — |
-| `POST /api/backtest/store/sync` | 补齐标的池近 3 年已收盘日 K（已齐跳过） | 腾讯日 K |
-| CLI `python fill_2y_bars.py` | 同上，前台跑；`--index sh000905` 或跟代码 | 腾讯日 K |
-| `GET /api/backtest/store/{symbol}` | 读一只已落盘日 K 的尾部 | — |
-| `GET /api/backtest/runs` | 实验列表（`runs/<id>/` 写完不改） | — |
-| `GET /api/backtest/runs/{id}` | 读回一个实验 | — |
-| `DELETE /api/backtest/runs/{id}` | 删掉整个实验目录 | — |
-| `GET /api/global/edgar/screener` | SEC EDGAR frames 全市场 screener（S 级，需 VR_SEC_CONTACT） | requests |
-| `GET /api/global/movers?board=` | 美/港涨跌与成交额榜（东财 market_stock_list，C 级） | requests |
 | `GET /api/global/stock/news?symbol=` | 美/港个股新闻（Yahoo search，C 级） | requests |
 | `GET /api/global/stock/options?symbol=` | CBOE 延时期权概览（0DTE/近月异动·P/C·IV；仅美股，合规 C 级个人研究） | requests |
 

@@ -20,12 +20,7 @@ export const PAGE_NAV: PageNavItem[] = [
   { to: "/macro", label: "宏观", short: "宏观", match: (p) => p.startsWith("/macro"), primary: true },
   { to: "/dxx", label: "短线侠", short: "短线侠", match: (p) => p.startsWith("/dxx"), primary: true },
   { to: "/fin", label: "财报窗口", short: "财报", match: (p) => p.startsWith("/fin"), primary: true },
-  { to: "/us-market", label: "美股", short: "美股", match: (p) => p.startsWith("/us-market"), primary: true },
-  { to: "/research", label: "研究", short: "研究", match: (p) => p.startsWith("/research"), primary: false },
-  { to: "/backtest", label: "回测", short: "回测", match: (p) => p.startsWith("/backtest"), primary: true },
-  { to: "/data", label: "数据", short: "数据", match: (p) => p.startsWith("/data"), primary: false },
   { to: "/ai-watch", label: "AI观察", short: "AI观察", match: (p) => p.startsWith("/ai-watch"), primary: false },
-  { to: "/portfolio", label: "持仓", short: "持仓", match: (p) => p.startsWith("/portfolio"), primary: true },
   { to: "/settings", label: "接入 AI", short: "接入AI", match: (p) => p.startsWith("/settings"), primary: false },
 ];
 

@@ -525,99 +525,6 @@ def _ovlab_vol_surface(args: dict) -> dict:
     return ovlab.get_volatility_surface(product) or {"error": "波动率曲面暂无数据"}
 
 
-def _ext_kline(args: dict) -> dict:
-    import ext_feeds
-
-    symbol = str(args.get("symbol") or "").strip()
-    if not symbol:
-        return {"error": "symbol 必填"}
-    num = max(5, min(int(args.get("num") or 60), 250))
-    src = str(args.get("source") or "auto")
-    out = ext_feeds.fetch_kline(symbol, num=num, source=src)
-    if out.get("error"):
-        return out
-    bars = out.get("bars") or []
-    if not bars:
-        return {"error": f"未取到 {symbol} 的 K 线"}
-    return {
-        "code": out.get("code") or symbol,
-        "name": out.get("name"),
-        "market": out.get("market"),
-        "source": out.get("source"),
-        "adjust": out.get("adjust"),
-        "bars": len(bars),
-        "recent": _pick(bars[-15:], ("date", "open", "high", "low", "close", "volume"), 15),
-    }
-
-
-def _correlation(args: dict) -> dict:
-    import correlation
-
-    raw = args.get("codes")
-    if isinstance(raw, list):
-        codes = [str(c).strip() for c in raw if str(c).strip()]
-    else:
-        codes = [c.strip() for c in str(raw or "").split(",") if c.strip()]
-    window = max(20, min(int(args.get("window") or 60), 250))
-    out = correlation.correlation_matrix(codes, window=window)
-    if out.get("matrix"):
-        out.pop("series", None)
-    return out
-
-
-def _etf_holdings(args: dict) -> dict:
-    import etf_lookthrough
-
-    symbol = str(args.get("symbol") or "").strip()
-    if not symbol:
-        return {"error": "symbol 必填"}
-    out = etf_lookthrough.etf_holdings(symbol, market=str(args.get("market") or "auto"))
-    holdings = out.get("holdings") or []
-    if holdings:
-        out = {**out, "holdings": holdings[:20], "holdings_shown": 20, "holdings_total": len(holdings)}
-    return out
-
-
-def _run_backtest(args: dict) -> dict:
-    from backtest.service import BacktestError, run_backtest
-
-    try:
-        out = run_backtest(args or {})
-    except BacktestError as e:
-        return {"error": str(e)}
-    trades = out.get("trades") or []
-    return {
-        "disclaimer": out.get("disclaimer"),
-        "run_id": out.get("run_id"),
-        "data_hash": out.get("data_hash"),
-        "universe": out.get("universe"),
-        "strategy": out.get("strategy"),
-        "stats": out.get("stats"),
-        "oos": out.get("oos"),
-        "walk_forward": (out.get("walk_forward") or {}).get("summary") if out.get("walk_forward") else None,
-        "execution": out.get("execution"),
-        "warnings": out.get("warnings") or [],
-        "trades_shown": min(20, len(trades)),
-        "trades": trades[-20:],
-        "note": "只给摘要和最近成交, 不校准买卖。完整净值曲线在 /backtest 页。实验写完不改。",
-    }
-
-
-def _13f(args: dict) -> dict:
-    import inst_13f
-
-    out = inst_13f.query_13f(
-        manager=args.get("manager") or None,
-        cik=args.get("cik") or None,
-        ticker=args.get("ticker") or None,
-        top=max(5, min(int(args.get("top") or 20), 40)),
-    )
-    cur = (out.get("current") or {}).get("holdings")
-    if isinstance(cur, list) and len(cur) > 20:
-        out["current"] = {**out["current"], "holdings": cur[:20]}
-    return out
-
-
 def _tdx_quote(args: dict) -> dict:
     import tdx_quote
 
@@ -754,10 +661,5 @@ _HANDLERS = {
     "query_ovlab_search": lambda a: _ovlab_search(a),
     "query_ovlab_flow_data": lambda a: _ovlab_flow_data(a),
     "query_ovlab_vol_surface": lambda a: _ovlab_vol_surface(a),
-    "query_ext_kline": _ext_kline,
-    "query_correlation": _correlation,
-    "query_etf_holdings": _etf_holdings,
-    "query_13f": _13f,
-    "run_backtest": _run_backtest,
 }
 

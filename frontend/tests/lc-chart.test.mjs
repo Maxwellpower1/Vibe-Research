@@ -90,10 +90,9 @@ test("lcChart 是 K/分时共用封装, 不画 TradingView logo", () => {
   assert.match(src, /borderVisible: true/);
 });
 
-test("四张 K/分时卡走 LC, 不直接 echarts.init", () => {
+test("三张 K/分时卡走 LC, 不直接 echarts.init", () => {
   for (const rel of [
     "src/components/ashare/AShareLcPane.tsx",
-    "src/pages/us/UsKlineChart.tsx",
     "src/components/arb/SpreadChart.tsx",
     "src/components/deriv/OptionChartCard.tsx",
   ]) {
@@ -110,10 +109,8 @@ test("四张 K/分时卡走 LC, 不直接 echarts.init", () => {
   }
   const ashare = readFileSync(join(root, "src/pages/AShareLightChart.tsx"), "utf8");
   const pane = readFileSync(join(root, "src/components/ashare/AShareLcPane.tsx"), "utf8");
-  const us = readFileSync(join(root, "src/pages/us/UsKlineChart.tsx"), "utf8");
   const arb = readFileSync(join(root, "src/components/arb/SpreadChart.tsx"), "utf8");
   assert.match(pane, /setLogScale/);
-  assert.match(us, /setLogScale/);
   assert.match(pane, /ensureUpDown/);
   assert.match(pane, /LineSeries/);
   assert.match(pane, /minuteLineOpts/);

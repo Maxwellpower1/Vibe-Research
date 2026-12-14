@@ -19,11 +19,11 @@
 
 > **Vibe-Research: Your Personal Trading Research Agent** · A股 / 美股 / 港股 的个人投研 Agent。
 >
-> A股 / 美股 / 期权期货、资讯雷达、我的持仓。把数据和功能配齐，由**你自己的 AI** 驱动投资研究。
+> A股 / 美股 / 期权期货、资讯雷达。把数据和功能配齐，由**你自己的 AI** 驱动投资研究。
 
 Vibe-Research 是一个开源的「个人 AI 投研看板」，**主推 A 股、兼看美股 / 港股**（A 股常要看隔夜外围脸色，数据配上更全）。它不替你做决定——把行情、研报、估值、财务、公告、资金面、资讯都配齐，放进一个干净的看板，再留一个能接入**你自己的 AI** 的接口。方向和结论，交给你自己配置的模型 / agent。
 
-**看板读法**：复盘页是一屏驾驶舱（桌面无需滚动，点面板放大；首行行情/广度/板块热点/板块资金，下面左自选、正中上分时下日K）；手机底栏切主页面，浏览器可「添加到主屏幕」。美股 / 期权 / 套利 / 资讯 / 持仓走同一套黑底看盘台（红涨绿跌、黄字高亮、格子拼贴），不再切主题。
+**看板读法**：复盘页是一屏驾驶舱（桌面无需滚动，点面板放大；首行行情/广度/板块热点/板块资金，下面左自选、正中上分时下日K）；手机底栏切主页面，浏览器可「添加到主屏幕」。期权 / 套利 / 资讯走同一套黑底看盘台（红涨绿跌、黄字高亮、格子拼贴），不再切主题。
 
 > *Vibe-Research: Your Personal Trading Research Agent. An open dashboard for China A-share (plus US / HK): it wires up all the data and plugs into **your own AI / agent** — it never recommends a stock. You bring the model, it brings the data.*
 
@@ -37,16 +37,11 @@ Vibe-Research 是一个开源的「个人 AI 投研看板」，**主推 A 股、
 | 🪟&nbsp;**财&#8288;报&#8288;窗&#8288;口** | 顶栏进入 `/fin`：对齐参考看板两行七格。披露日历（21 天可点柱带）/ 业绩预告 / 行业树状·条形榜 / 个股盈利榜 / 公司 3×3 指标+主营 / 近 12 期趋势 / 同业对比。默认贵州茅台；宏观包与 F10 **并行拉东财**，不再串行估值/公告/研报 |
 | 📡&nbsp;**资&#8288;讯&#8288;雷&#8288;达** | 全文在顶栏 **资讯** `/event`（财联社 / 新浪见闻 / 金十 三栏）。不弹窗。 |
 | ⭐&nbsp;**自&#8288;选&#8288;股** | **批量粘贴一串代码即加**（逗号 / 空格 / 换行都行）· 一屏表格总览（现价 / 涨跌 / PE / PB / 换手）· **实时行情开关**（右上角，默认关；开了在交易时段每 3 秒自动刷新，非交易时段与页面切走时自动暂停）· 一键交给 AI 读。只存本地 |
-| 💼&nbsp;**我&#8288;的&#8288;持&#8288;仓** | **A股**：录入即实时盈亏 · 已清仓记录（只存本地）。**期货账户**：CTP 只读 · 区间结算单本地缓存 · 净值/累计收益/盈亏日历/统计（能按今日实时预估的都按预估；年化按自然日 365；账号在本机 `~/.vibe-research/ctp.json`）|
-| 🌊&nbsp;**期&#8288;权&#8288;/&#8288;期&#8288;货** | 顶栏 `/derivatives`（紧挨 A 股，旧 `/ovlab` 书签自动跳转）：**驾驶舱一屏** = 行情观察（一张竖表：价/涨跌/沉淀资金（期货本地：持仓×价格×乘数×九期网交易所保证金，ETF 份额×现价）/隐波/IV分位色带/溢价/分时；卡内 tab 切自选 `deriv.watch` / 指数（同花顺商品指数分时））· 临期期权日历（当月未过期月历，切月看远月，格子标交易所，点/悬停看标的）· 期限结构（品种可搜；选中品种：远期曲线点上标现值/涨幅 · 今实线/昨虚线 + 同月持仓量柱 + 仓单最新/日变/近90日，期货价 MQTT 叠最新，在异动左侧）· 异动（成交/走势/连续可关 · 剩余天数 · 区间涨幅 · 区间成交量 · 本机阈值）· **T 型报价联动区**（品种可搜；品种旁大号当月期货最新/涨跌；左侧上下叠 IV 微笑（LC：原始 theovol、今紫昨灰、合成标的现价竖线）与 ATM 隐波期限（LC 复刻 vol-ts 浮窗），同 tquote，点期限月切表；全部行权价链：理论价=Black-76/IV 买卖/Delta/持仓，价旁标涨幅，标的现价蓝线卡在两档之间，默认隐藏实值可关，按到期月切换；默认 ATM 购出图；点行情观察标的出标的日K/分时，点 T 表合约出期权图；上分时下日K叠在右侧一小条（标题同 A 股「分时 / 日K」），主看 T 表；日K=分钟聚合+标的隐波日线+下方量窗，分时=昨结对称价轴+四角高低+合约隐波+下方量窗叠持仓线，可切一日/两日，X 轴按交易时段铺满不拉满）。数据全部走 **OpenVlab** 公开缓存（市场概览 / flow-alert / price-volatility-series），60s 轮询同一把钥匙，盘中按 TTL 刷新、**休市（盘后/午休/周末）冻结只读上一笔**，后端启动时补一次首屏；CTP 账户只留在「我的持仓」 |
+| 🌊&nbsp;**期&#8288;权&#8288;/&#8288;期&#8288;货** | 顶栏 `/derivatives`（紧挨 A 股，旧 `/ovlab` 书签自动跳转）：**驾驶舱一屏** = 行情观察（一张竖表：价/涨跌/沉淀资金（期货本地：持仓×价格×乘数×九期网交易所保证金，ETF 份额×现价）/隐波/IV分位色带/溢价/分时；卡内 tab 切自选 `deriv.watch` / 指数（同花顺商品指数分时））· 临期期权日历（当月未过期月历，切月看远月，格子标交易所，点/悬停看标的）· 期限结构（品种可搜；选中品种：远期曲线点上标现值/涨幅 · 今实线/昨虚线 + 同月持仓量柱 + 仓单最新/日变/近90日，期货价 MQTT 叠最新，在异动左侧）· 异动（成交/走势/连续可关 · 剩余天数 · 区间涨幅 · 区间成交量 · 本机阈值）· **T 型报价联动区**（品种可搜；品种旁大号当月期货最新/涨跌；左侧上下叠 IV 微笑（LC：原始 theovol、今紫昨灰、合成标的现价竖线）与 ATM 隐波期限（LC 复刻 vol-ts 浮窗），同 tquote，点期限月切表；全部行权价链：理论价=Black-76/IV 买卖/Delta/持仓，价旁标涨幅，标的现价蓝线卡在两档之间，默认隐藏实值可关，按到期月切换；默认 ATM 购出图；点行情观察标的出标的日K/分时，点 T 表合约出期权图；上分时下日K叠在右侧一小条（标题同 A 股「分时 / 日K」），主看 T 表；日K=分钟聚合+标的隐波日线+下方量窗，分时=昨结对称价轴+四角高低+合约隐波+下方量窗叠持仓线，可切一日/两日，X 轴按交易时段铺满不拉满）。数据全部走 **OpenVlab** 公开缓存（市场概览 / flow-alert / price-volatility-series），60s 轮询同一把钥匙，盘中按 TTL 刷新、**休市（盘后/午休/周末）冻结只读上一笔**，后端启动时补一次首屏 |
 | ⚖️&nbsp;**套&#8288;利** | 顶栏 `/arb`（紧挨期权期货）：**驾驶舱一屏** = 跨期价差（近月−次月）· 跨品种价差（近月对近月）· 期现（股指 IF/IH/IM vs 沪深300/上证50/中证1000 及对应 ETF；**现期** tab：生意社现期表 + 化工现货）· 上排**两腿/仓单** · 下排左**分时**右**日K**（股指日线标**日度基差**=指数−期货）。期货腿走 OpenVlab `future-ts` 瘦身看板，现货腿走报价中心，不另开 market 轮询。只呈现价差，不评分、不标可做。 |
 | 🗞️&nbsp;**资&#8288;讯** | 顶栏 `/event`（紧挨套利）：**财经日历**（短线侠日程，与 [九言日历](https://jiuyan.033533.online/) 同一口）· **交易所公告**（[快期 NoticeHub](https://noticehub.shinnytech.com/) 公开时间线）· **实时新闻**（财联社 / 新浪见闻 / 金十 三栏并列，与复盘快讯同一口）· **热榜**（[SoPilot X起爆](https://sopilot.net/zh/rank/tweets)（有图出缩略图） · [NewsNow](https://newsnow.busiyi.world/)+[REBANG](https://top.open2hub.com/) 合成一格 · [AIHOT](https://aihot.virxact.com/all)）。 |
 | 🚢&nbsp;**宏&#8288;观** | 顶栏 `/macro`（紧挨资讯）：**LPR**（1Y/5Y 折线）· **银行间**（DR007 定盘 / SHIBOR）· **汇率/美债**（美元人民币走报价中心；美债 10Y、美元指数）· **中债国债 + 政策性金融债**曲线 · **月度** CPI/PPI/PMI/社融/M2/央行购金 · **人行社融原表** · **统计局 PMI 原文** · 上海航运交易所 **CTFI 进口原油运价**。美元人民币不另开轮询。 |
 | ⚡&nbsp;**短&#8288;线&#8288;侠** | 顶栏 `/dxx`（紧挨宏观）：**竞价封单**（9:15/20/25）· **竞价/打板** · **涨停直播** · **情绪**（上游字段，不是本站评分）· **板块强度** · **复盘/挖掘**（匹配次数）。只接免登录公开口，日历仍在资讯页。点代码出 A 股分时日K。 |
-| 🇺🇸&nbsp;**美&#8288;股** | 顶上一行**全球情绪**（加密 Alternative.me / 美股 CNN / 日港金油波动率）· 本地观察列表（ticker）· 东财快照行情 · **日 K + 成交量**（新浪）· **财报日历** · **SEC 当日申报流**（需 `VR_SEC_CONTACT`）。点列表即切图 |
-| 🔬&nbsp;**研&#8288;究&#8288;桌** | 顶栏 `/research`：多标的 **相关性热力图** · **ETF 穿透**（A 股东财中报/年报全持仓，美股 N-PORT）· **13F 环比** · Stooq/Baostock/pykrx K 线。只呈现公开披露，持仓天生滞后 |
-| 🧪&nbsp;**回&#8288;测** | 顶栏 `/backtest`：账户 + **因子** + **模型**。因子多超额动量 / 动量加速 / 量变等公式，Rank IC / Pearson IC / 五档 / 多空；周/月调仓用交易期末。默认剔 ST / 次新。账户有 `top_k` 目标权重、个股上限、行业中性、Sortino。模型页同一日 K 训 LightGBM（可选），分数进 Top-K。网格只在样本内选参 |
-| 🗄️&nbsp;**数&#8288;据** | 顶栏更多 `/data`：看本机日历、日 K 覆盖、实验。可补齐标的池近 3 年已收盘日 K。命令行: `python backend/fill_2y_bars.py` |
 | 🤖&nbsp;**AI&#8288;观&#8288;察** | 顶栏进入：公有云 Token 消耗（OpenRouter 日榜）· LLM 价格趋势 / 降价事件（TrakToken TTSI）· 大模型价格表与智能×成本散点（Artificial Analysis，可选 key）· AI 基建 CapEx/ROI（SEC + 模型外推）· **[AIHOT](https://aihot.virxact.com/all)**（与资讯页同一口，含 [主题](https://aihot.virxact.com/topics)）。只客观呈现，预测段标「模型假设」 |
 | 🔌&nbsp;**接&#8288;入&nbsp;AI** | 订阅接入（本机 CLI，免 key）· API 多模型（自动填 baseURL）· MCP（挂进 Claude Code 等 agent）|
 
@@ -68,7 +63,7 @@ Vibe-Research 把三套公开数据源**直接集成进仓库**——`git clone`
 - **复盘预热**：后端启动后后台定时预拉复盘清单上的接口 + **指数分时**（指数目录 17 码，美股走腾讯 `usMinute`，日经/KOSPI 走东财，开市约 20 秒强制重写，休市 60 秒）+ **驾驶舱热路径**（全球指数 / 板块热点 / 个股榜 / 主力净流入 / 分钟资金流 / 商品报价与分钟 / 资金页增减持·ETF 资金流·ETF 份额 / 宏观 LPR·国债 / 快讯 40 条），整页预热交易时段约 90 秒一次。钟养过的固定键，网页再问只读上一笔，过期不再出网；板块新鲜度跟整页钟（约 90 秒），不是 10 秒再打腾讯。商品报价/分钟 TTL 2s，指数目录盘中分时 TTL 2s 过期重取，行情观察 3 秒能拿到新点。用户正在拉 snapshot 时预热仍补腾讯/新浪分时键，只让开东财步骤。分钟资金流流入/流出榜并行；蝴蝶图不绑情绪完成，`curves=1` 与榜同时发。按板块分键缓存，二次访问不再串行 20 次东财 kline。首屏走 `GET /api/market/review-snapshot`（`scope=paint|top|full`：先腾讯指数/总览，完成后再情绪+行业强弱，再龙虎）；东财 `em_get` 与参考看板一样不卡发起间隔，HTTP 并行。顶栏行情条与全球指数格共用 3 秒报价中心。全 A 分位走独立 `/market/breadth`，不挡情绪格。`GET /api/market/review-warmup` 看预热状态；`VR_REVIEW_WARMUP=0` 可关
 - **复盘上下文**：`POST /api/market/review-context` 把当前复盘打成给模型看的文本（与邮件同一套）。网页「AI 复盘 / 问 AI」只调这一处，不再在浏览器里拼快照。复盘页顶对照昨日档：`GET /api/market/review-archive-diff`（还只有一天 / 比过了没变分开说）。
 - **定时复盘邮件**（默认关）：接入 AI 页可开关、改时间、改收件人（立刻生效）。A 股交易日到点按同一份复盘清单收集 → 同一套复盘上下文 → SMTP 发出（法定节假日不发；日历取不到时只跳过周末）。`GET/PUT /api/market/review-mail` · `POST /api/market/review-mail/run`。SMTP 与模型 key 仍在 `.env`
-- **全球情绪**：`GET /api/market/fear-greed`（钥匙 `fear_greed`，5 分钟）。加密 Alternative.me、美股 CNN Fear & Greed、日/港/金/油波动率反转分。复盘「涨跌分布 / 广度」下部与美股页同一口，不进报价中心。
+- **全球情绪**：`GET /api/market/fear-greed`（钥匙 `fear_greed`，5 分钟）。加密 Alternative.me、美股 CNN Fear & Greed、日/港/金/油波动率反转分。复盘「涨跌分布 / 广度」下部，不进报价中心。
 - **财经日历**：`GET /api/event/calendar`（钥匙 `event_cal`，300s）。短线侠 timeline，和九言日历同一口。网页 `/event` 用。不进复盘预热、不进报价中心。
 - **交易所公告**：`GET /api/event/notices`（钥匙 `event_notice`，300s）。快期 NoticeHub 公开时间线，六家期货所。不带筛选（筛要登录）。网页 `/event` 财经日历右侧。不进复盘预热、不进报价中心。
 - **热榜**：`GET /api/event/ranks`（钥匙 `event_rank`，180s）。SoPilot X起爆（飙升+最热按链接去重，不分 tab） / NewsNow / REBANG / AIHOT 官方 `/api/v1` + `/topics` 主题卡。网页 `/event` 下行三格（NewsNow+REBANG 合成热榜，微博/知乎/金十去重）；`/ai-watch` 底栏同一把 `event_rank/aihot`（`?part=aihot`）。不进复盘预热、不进报价中心。
@@ -86,15 +81,12 @@ Vibe-Research 把三套公开数据源**直接集成进仓库**——`git clone`
 ### 美股 / 港股数据 · global-stock-data
 
 - **就在本仓库的 [`global-stock-data/`](global-stock-data/) 文件夹里**（v2.0.3）。13 层数据架构、30+ 个端点、11 个数据源、零鉴权，覆盖美港股行情 / K线 / 技术指标 / 三表财报 / 资金流 / 期权（CBOE 官方期权链含完整希腊字母与 0DTE 流）/ FINRA 空头成交量 / SEC EDGAR 申报流与全市场筛选。每个数据源都标注了合规级别。
-- 后端 `backend/gstock.py` + `gstock_deep/`：全球指数 + 美港股行情/关键财务 + **估值/分析师/机构持仓（Yahoo quoteSummary；挂了就空）** + **三表关键科目（东财）** + **CBOE 期权 0DTE/异动** + **SEC 申报 / EDGAR Screener / 财报日历** + **美/港涨跌榜（market_stock_list）** + **个股新闻（Yahoo search，crumb 被拦时走 RSS）**。个股页输 `AAPL` / `00700` 即可。
-- **美股日 K**：`GET /api/global/us/kline?symbol=AAPL&num=180`（新浪；Yahoo chart 在国内 403）。A 股日 K 腾讯/mootdx 空时回退 **Baostock**（可选包）。
-- **研究桌**：`GET /api/research/kline`（Stooq / Baostock / pykrx）· `/correlation` · `/etf-holdings` · `/13f`。韩股日 K 需 `pip install pykrx`（Naver 复权，不是 KRX 原始盘）。
-- **回测**：`GET /api/backtest/meta` · `GET /api/backtest/index-pool`（沪深300 / 中证500 / 科创50 / 创业板指；`history=1` 同时写入中证变动日快照）· `POST /api/backtest/run`（可 `index` + `pit_members` 按日成分回放；策略含 `top_k` 目标权重，可 `max_weight` / `industry_neutral`；`exclude_st` / `min_list_days` 可交易掩码）· `POST /api/backtest/factor`（含 ROE/净利润/营收公告日 PIT；周/月=交易期末）· `POST /api/backtest/model`（LightGBM 可选，分数进 Top-K）· `GET/DELETE /api/backtest/runs` · `GET /api/backtest/store`（可带 `?codes=` 看这批覆盖）· `POST /api/backtest/store/sync` · `POST /api/backtest/store/members` · `POST /api/backtest/store/fundamentals`。库存不齐会现拉, 会慢。日 K 走 `daily_bars`（腾讯，与 light_kline 同源）。实验在 `~/.vibe-research/backtest/runs/<id>/`。表单默认仍是最新名单静态池；勾选按日成分才回放。沪深300 基准有快照时是等权可交易账户，不是指数价格比。北交所 920 按 30% 涨跌停。
-- **美股页**：观察列表 + K 线 + **EDGAR Screener（S 级）** + 涨跌榜 + 选中标的期权 + 财报日历 + SEC 日报。
+- 后端 `backend/gstock.py` + `gstock_deep/`：全球指数 + 美港股行情/关键财务 + **估值/分析师/机构持仓（Yahoo quoteSummary；挂了就空）** + **三表关键科目（东财）** + **CBOE 期权 0DTE/异动** + **个股 SEC 申报** + **个股新闻（Yahoo search，crumb 被拦时走 RSS）**。个股页输 `AAPL` / `00700` 即可。
+- **美股日 K**（个股详情里的美股 ticker）：`GET /api/global/us/kline?symbol=AAPL&num=180`（新浪；Yahoo chart 在国内 403）。A 股日 K 腾讯/mootdx 空时回退 **Baostock**（可选包）。
 - **AI 观察**：`GET /api/ai-watch/openrouter-usage`（需 `OPENROUTER_API_KEY`，无 key 读本地缓存）· `spend-index`（TrakToken RSS）· `aa-models`（可选 `ARTIFICIAL_ANALYSIS_API_KEY`）· `ai-infra`（SEC CapEx + 模型外推）。快照落在 `~/.vibe-research/ai-watch/`。AIHOT 不走这四把钥匙，走资讯页 `GET /api/event/ranks?part=aihot`。
 - **SEC**：设置 `VR_SEC_CONTACT="Name you@example.com"`，否则 SEC 端点返回 503。
 - **CBOE 期权**：合规 C 级，仅个人研究；商用须先取得 Cboe 授权。延时数据，不用于实盘下单。
-- **韩股**：加 `.KS`（如 `005930.KS`）；行情 + 研究桌日 K（pykrx）。台股走 ADR（如 `TSM`）。
+- **韩股**：加 `.KS`（如 `005930.KS`）；个股详情看行情。台股走 ADR（如 `TSM`）。
 - **上游**：<https://github.com/simonlin1212/global-stock-data>
 
 ### 全球资讯 · investment-news
@@ -138,20 +130,16 @@ Vibe-Research/
 ├── backend/           FastAPI :8900
 │   ├── astock.py        A 股数据（移植自 a-stock-data）
 │   ├── gstock.py        美股 / 港股行情与关键财务
-│   ├── ext_feeds.py     Stooq / Baostock / pykrx
-│   ├── etf_lookthrough.py  ETF 穿透（东财 + N-PORT）
-│   ├── inst_13f.py      13F 持仓与环比
-│   ├── gstock_deep/     估值/三表/资金流/SEC/财报日历
+│   ├── ext_feeds.py     A 股日 K 的 Baostock 兜底
+│   ├── gstock_deep/     估值/三表/资金流/SEC/个股申报
 │   ├── ai_watch/        AI 观察：OpenRouter / TTSI / AA / 基建 ROI
 │   ├── newsradar.py     资讯雷达（移植自 investment-news）
 │   ├── market.py        市场情绪 + 板块资金流 + 全球指数
 │   ├── ovlab.py         期权 / 期货波动率（移植自 openvlab.cn 爬虫）
-│   ├── portfolio.py     A 股持仓 + 已清仓（存本地用户目录）
-│   ├── ctp/             期货 CTP 只读查资金/持仓（可选 openctp-ctp）
-│   ├── tools.py         AI 工具层（chat / MCP 共用, 含研究桌 4 个）
+│   ├── tools.py         AI 工具层（chat / MCP 共用）
 │   ├── chat.py          系统 AI（OpenAI 兼容 function-calling）
 │   └── mcp_server.py    MCP server（给 Claude Code 等 agent）
-└── frontend/          Vite + React 19 + TS + Tailwind（深蓝青驾驶舱）:5899；K/分时 lightweight-charts，热力图/期限结构 ECharts
+└── frontend/          Vite + React 19 + TS + Tailwind（深蓝青驾驶舱）:5899；K/分时 lightweight-charts，期限结构/国债曲线 ECharts
 ```
 
 **分级依赖**：行情（腾讯）+ 研报 / 公告（东财）**秒装可用**；akshare / mootdx 惰性导入，缺失时对应端点返回 501 + 安装提示，不拖垮服务。
@@ -251,8 +239,8 @@ cd backend && .venv/bin/pip install -r requirements-dev.txt
 - 只做客观数据整理与公开榜单呈现：**不荐股、不预测涨跌、不给买卖时机、不承诺收益、不做主观评分**；中立无倾向。
 - 连板股 / 成交额榜等均为**客观公开榜单数据**（东财 / 同花顺同款），产品只如实呈现、不附带任何推荐或预测。
 - 所有分析方向由你自己配置的 AI 给出，与本产品无关。UI 无买卖按钮；估值历史分位只标位置、不划买卖线。
-- **持仓 / 关注股 / API key 只存本地，不上传、不进仓库。**
-- 持仓默认存在**用户目录 `~/.vibe-research/`**（可用环境变量 `VR_DATA_DIR` 换根目录）——在项目文件夹之外，**重新下载 / 覆盖更新项目文件夹不会丢数据**；旧版本存在 `backend/.cache/` 的数据，新版首次启动自动迁移（复制，原文件保留）。
+- **关注股 / API key 只存本地，不上传、不进仓库。**
+- 本机缓存默认在**用户目录 `~/.vibe-research/`**（可用环境变量 `VR_DATA_DIR` 换根目录）——在项目文件夹之外，**重新下载 / 覆盖更新项目文件夹不会丢数据**。
 
 ## 相关生态
 

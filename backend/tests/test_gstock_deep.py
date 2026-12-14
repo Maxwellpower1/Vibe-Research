@@ -119,70 +119,12 @@ def test_latched_skips_yahoo(monkeypatch):
 def test_split_modules_keep_shared_names():
     """Split leftovers used to NameError on live /api/global/* routes."""
     from gstock_deep import eastmoney as em
-    from gstock_deep import edgar, earnings, movers, official, options, sec
+    from gstock_deep import official, options
 
-    assert official._et_today is earnings._et_today is options._et_today
-    assert movers._MKT_FS["us_nasdaq"] == "m:105"
+    assert official._et_today is options._et_today
     assert "income" in em._STMT_REPORT
     assert em._STMT_KEYS["income"]
-    assert edgar.XBRL_TAGS["净利润"] == "NetIncomeLoss"
-    assert "Assets" in edgar._INSTANT_TAGS
     assert hasattr(official, "_cik_cache")
-
-
-def test_earnings_calendar_no_nameerror(monkeypatch):
-    from gstock_deep import earnings
-
-    monkeypatch.setattr(earnings, "official_get", lambda *a, **k: {
-        "data": {"rows": [{"symbol": "AAPL", "name": "Apple", "time": "AMC",
-                           "epsForecast": "1.1", "marketCap": "3T"}]},
-    })
-    out = earnings.earnings_calendar("2026-08-14")
-    assert out["count"] == 1
-    assert out["rows"][0]["symbol"] == "AAPL"
-
-
-def test_daily_filings_no_nameerror(monkeypatch):
-    from gstock_deep import sec
-
-    line = (
-        "4".ljust(12)
-        + "ACME CORP".ljust(62)
-        + "0001234567".ljust(12)
-        + "20260815".ljust(12)
-        + "edgar/data/123/x.htm"
-    )
-    monkeypatch.setattr(sec, "official_get", lambda *a, **k: f"header\n---\n{line}\n")
-    out = sec.daily_filings(date="20260815")
-    assert out["date"] == "20260815"
-    assert out["filings"][0]["form"] == "4"
-
-
-def test_edgar_screener_no_nameerror(monkeypatch):
-    from gstock_deep import edgar
-
-    monkeypatch.setattr(edgar, "market_frame", lambda *a, **k: {
-        "tag": "NetIncomeLoss", "period": "CY2025", "unit": "USD",
-        "instant": False, "count": 1,
-        "data": [{"cik": 1, "entity": "A", "value": 9, "end": "2025-12-31"}],
-    })
-    out = edgar.edgar_screener(year=2025)
-    assert out["tag"] == "NetIncomeLoss"
-    assert out["rows"][0]["value"] == 9
-
-
-def test_market_movers_no_nameerror(monkeypatch):
-    from gstock_deep import movers
-
-    def fake_get(url, params=None, headers=None, timeout=15):
-        return FakeResp({"data": {"total": 1, "diff": [{
-            "f2": 10.0, "f3": 2.5, "f5": 100, "f6": 200, "f7": 3.0,
-            "f12": "AAPL", "f14": "Apple",
-        }]}})
-
-    monkeypatch.setattr(movers.astock, "em_get", fake_get)
-    out = movers.market_movers("us_gainers", top=10)
-    assert out["stocks"][0]["code"] == "AAPL"
 
 
 def test_ticker_to_cik_uses_official_cache(monkeypatch):

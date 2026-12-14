@@ -1,12 +1,10 @@
 """SEC EDGAR filings."""
 from __future__ import annotations
 
-from datetime import datetime
-
 import gstock
 from gstock_deep import official as _official
-from gstock_deep.common import DataNotAvailable, _FORM_LABEL
-from gstock_deep.official import _recent_weekdays, official_get
+from gstock_deep.common import _FORM_LABEL
+from gstock_deep.official import official_get
 
 
 def ticker_to_cik(ticker: str) -> dict:
@@ -69,50 +67,4 @@ def sec_filings(query: str, form_type: str | None = None, limit: int = 40) -> di
         "company_name": (data or {}).get("name") or mapping.get("company"),
         "filings": filings,
     }
-
-
-def daily_filings(date: str | None = None, forms: list[str] | None = None,
-                  limit: int = 80) -> dict:
-    """Market-wide EDGAR daily index (Form 4 / 8-K / 13F ...)."""
-    want = forms or ["4", "8-K", "13F-HR"]
-    for d in ([date] if date else _recent_weekdays(7)):
-        dt = datetime.strptime(d, "%Y%m%d")
-        url = (
-            f"https://www.sec.gov/Archives/edgar/daily-index/"
-            f"{dt.year}/QTR{(dt.month - 1) // 3 + 1}/form.{d}.idx"
-        )
-        try:
-            raw = official_get(url)
-        except DataNotAvailable:
-            continue
-        lines = raw.splitlines()
-        start = next((i + 1 for i, L in enumerate(lines) if L.startswith("---")), 11)
-        filings, by_form = [], {}
-        for L in lines[start:]:
-            if len(L) < 98:
-                continue
-            form, company = L[:12].strip(), L[12:74].strip()
-            cik, filed, path = L[74:86].strip(), L[86:98].strip(), L[98:].strip()
-            if not form:
-                continue
-            by_form[form] = by_form.get(form, 0) + 1
-            if form not in want:
-                continue
-            if len(filings) < limit:
-                filings.append({
-                    "form": form,
-                    "form_label": _FORM_LABEL.get(form, ""),
-                    "company": company,
-                    "cik": cik,
-                    "date": filed,
-                    "url": f"https://www.sec.gov/Archives/{path}" if path else None,
-                })
-        if by_form:
-            return {
-                "date": d,
-                "total": sum(by_form.values()),
-                "by_form": dict(sorted(by_form.items(), key=lambda x: -x[1])),
-                "filings": filings,
-            }
-    raise DataNotAvailable("no EDGAR daily index in recent weekdays")
 

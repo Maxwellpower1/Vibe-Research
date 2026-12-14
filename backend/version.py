@@ -3,7 +3,7 @@
 `frontend/package.json` 的 `version` 是唯一真相——发版本来就要改它。HTTP API、
 `/api/health`、前端 Layout、MCP `serverInfo` 全部读这里，不再各写一份。
 
-**刻意独立成模块**：`app.py` 在导入时会 `pf.start_scheduler(1800)` 起后台线程，
+**刻意独立成模块**：`app.py` 导入时会起复盘预热等后台线程，
 MCP 服务只想拿个版本号，不该被迫承担那个副作用。
 """
 

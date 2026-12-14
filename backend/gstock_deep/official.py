@@ -94,20 +94,11 @@ def official_get(url: str, params: dict | None = None, headers: dict | None = No
     return r.json() if as_json else r.text
 
 
-def _recent_weekdays(days_back: int = 7) -> list[str]:
-    d, out = datetime.now(), []
-    while len(out) < days_back:
-        if d.weekday() < 5:
-            out.append(d.strftime("%Y%m%d"))
-        d -= timedelta(days=1)
-    return out
-
-
 _ET_TZ = ZoneInfo("America/New_York") if ZoneInfo is not None else None
 
 
 def _et_today() -> str:
-    """US/Eastern calendar date (YYYY-MM-DD). Shared by Nasdaq earnings + CBOE."""
+    """US/Eastern calendar date (YYYY-MM-DD). Used by CBOE options."""
     now = datetime.now(timezone.utc)
     if _ET_TZ is not None:
         return now.astimezone(_ET_TZ).strftime("%Y-%m-%d")
