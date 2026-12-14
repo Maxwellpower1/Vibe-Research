@@ -5,6 +5,7 @@ import {
   Wallet, Trophy, CalendarClock, Boxes, MessageSquare,
 } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { StockEventsCard } from "@/components/stock/StockEventsCard";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { AskAiButton } from "@/components/ui/AskAiButton";
@@ -12,7 +13,7 @@ import { EarningsSnapshot } from "@/components/ui/EarningsSnapshot";
 import {
   api, ApiError, type Valuation, type TdxQuote, type Report, type NewsItem, type ValPercentile, type ValMetric,
   type Financials, type Announcement, type MarginRow, type BlockTradeRow, type HolderRow,
-  type DividendRow, type FundFlowRow, type FundFlowMinute, type DragonTiger, type Lockup, type Blocks, type HotConcept, type QaRow,
+  type DividendRow, type FundFlowRow, type FundFlowMinute, type DragonTiger, type Lockup, type StockEvents, type Blocks, type HotConcept, type QaRow,
   type ShareholderChangeRow,
   type GlobalStock, type HkCashflow, type GlobalFundamentals, type GlobalStatements,
   type GlobalSecFilings, type GlobalOptions,
@@ -115,6 +116,7 @@ export function StockData({
   const [fundMin, setFundMin] = useState<FundFlowMinute | null>(null);
   const [dt, setDt] = useState<DragonTiger | null>(null);
   const [lockup, setLockup] = useState<Lockup | null>(null);
+  const [events, setEvents] = useState<StockEvents | null>(null);
   const [blocks, setBlocks] = useState<Blocks | null>(null);
   const [hotCon, setHotCon] = useState<HotConcept[]>([]);
   const [qa, setQa] = useState<QaRow[] | null>(null);
@@ -140,7 +142,7 @@ export function StockData({
     if (!c) { setErr("请输入代码"); return; }
     const rid = ++runIdRef.current;
     setLoading(true); setErr(null); setDepNote(null); setVal(null); setReports([]); setNews([]); setPctl(null); setFin(null); setAnns([]);
-    setMargin([]); setBlockT([]); setHolders([]); setShChanges([]); setDividend([]); setFundFlow([]); setFundMin(null); setDt(null); setLockup(null); setBlocks(null); setHotCon([]); setQa(null); setBasic(null); setThs(null); setTdx(null);
+    setMargin([]); setBlockT([]); setHolders([]); setShChanges([]); setDividend([]); setFundFlow([]); setFundMin(null); setDt(null); setLockup(null); setEvents(null); setBlocks(null); setHotCon([]); setQa(null); setBasic(null); setThs(null); setTdx(null);
     setGStock(null); setCashflow(null);
     setGFund(null); setGStmt(null); setGStmtTab("income"); setGSec(null); setGSecNote(null);
     setGOpt(null); setGOptTab("0dte"); setGKline(null); setGNews(null);
@@ -217,6 +219,7 @@ export function StockData({
     api.fundFlowMinute(c).then(ok(setFundMin)).catch(() => { if (rid === runIdRef.current) setFundMin(null); });
     api.dragonTiger(c).then(ok(setDt)).catch(() => {});
     api.lockup(c).then(ok(setLockup)).catch(() => {});
+    api.stockEvents(c).then(ok(setEvents)).catch(() => { if (rid === runIdRef.current) setEvents(null); });
     api.blocks(c).then(ok(setBlocks)).catch(() => {});
     api.hotConcepts(c).then(ok(setHotCon)).catch(() => {});
     api.investorQa(c).then(ok(setQa)).catch(() => { if (rid === runIdRef.current) setQa([]); });
@@ -1230,6 +1233,8 @@ export function StockData({
               )}
             </GlassCard>
           )}
+
+          <StockEventsCard data={events} />
 
           {/* 限售解禁 */}
           {lockup && (lockup.upcoming.length > 0 || lockup.history.length > 0) && (

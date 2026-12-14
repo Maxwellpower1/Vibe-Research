@@ -90,6 +90,19 @@ def supported_kinds() -> list[str]:
     return list(_CLI_DEFS.keys())
 
 
+def _hidden_window_kwargs() -> dict:
+    """Windows: hide the console window subscription CLIs would flash. Other OS: no-op."""
+    if os.name != "nt":
+        return {}
+    startupinfo = subprocess.STARTUPINFO()
+    startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+    startupinfo.wShowWindow = subprocess.SW_HIDE
+    return {
+        "startupinfo": startupinfo,
+        "creationflags": subprocess.CREATE_NO_WINDOW,
+    }
+
+
 def run_cli(kind: str, system_prompt: str, user_prompt: str) -> str:
     """起 CLI 子进程，一次性作答，返回纯文本 stdout。失败抛异常。"""
     d = _CLI_DEFS.get(kind)
@@ -124,13 +137,14 @@ def run_cli(kind: str, system_prompt: str, user_prompt: str) -> str:
                 input=stdin_payload,
                 capture_output=True,
                 text=True,
-                # 中文 Windows 的 locale 编码是 GBK，而这些 CLI 输出 UTF-8；
-                # 不显式指定就会 UnicodeDecodeError（issue #2）
+                # 中文 Windows 的 locale 编码是 GBK, 而这些 CLI 输出 UTF-8;
+                # 不显式指定就会 UnicodeDecodeError (issue #2)
                 encoding="utf-8",
                 errors="replace",
                 cwd=tmpdir,
                 env=env,
                 timeout=_CLI_TIMEOUT_S,
+                **_hidden_window_kwargs(),
             )
         except subprocess.TimeoutExpired as e:
             raise RuntimeError(f"{kind} 生成超时（>{_CLI_TIMEOUT_S}s）") from e
@@ -176,10 +190,11 @@ def run_cli_stream(kind: str, system_prompt: str, user_prompt: str):
 
         proc = subprocess.Popen(
             [bin_path, *args], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-            # stderr 不能丢：CLI 的失败原因只在这里，丢了用户就只看到光秃秃的
-            # 「退出码 1」（issue #16）。但必须持续排空，否则管道写满会死锁。
+            # stderr 不能丢: CLI 的失败原因只在这里, 丢了用户就只看到光秃秃的
+            # 退出码 1 (issue #16). 但必须持续排空, 否则管道写满会死锁.
             stderr=subprocess.PIPE, cwd=tmpdir, env=env, text=True, bufsize=1,
             encoding="utf-8", errors="replace",
+            **_hidden_window_kwargs(),
         )
         err_tail: deque = deque(maxlen=40)   # 只留尾部若干行，避免长进度日志占内存
 

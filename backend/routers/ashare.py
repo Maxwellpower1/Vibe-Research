@@ -3,6 +3,7 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException, Query
 
 import astock
+import stock_events
 from api_common import (
     _cached,
     _read,
@@ -337,6 +338,41 @@ def lockup(code: str = Query(...)):
         }
     except Exception as e:
         raise HTTPException(502, f"解禁日历异常：{e}") from e
+
+
+def _events_ok(data) -> bool:
+    return isinstance(data, dict) and "buyback" in data
+
+
+@router.get("/api/stock-events")
+def stock_events_view(code: str = Query(...)):
+    """回购 / 质押 / 机构调研 / 可转债. Key stock_events, 30 min. Not warmup."""
+    code = _validate(code)
+    try:
+        return {"data": _read("stock_events", code, 1800, lambda: stock_events.stock_events(code), _events_ok)}
+    except Exception as e:
+        raise HTTPException(502, f"个股事件异常: {e}") from e
+
+
+@router.get("/api/watch-calendar")
+def watch_calendar(codes: str = Query("", description="comma-separated 6-digit codes, max 40")):
+    """自选即将到来的财报预约 / 解禁 / 除权. Key watch_cal per code set, 30 min."""
+    parts = [p.strip() for p in (codes or "").split(",") if p.strip()][:40]
+    clean = []
+    for raw in parts:
+        try:
+            clean.append(_validate(raw))
+        except HTTPException:
+            continue
+    slot = ",".join(clean) or "-"
+
+    def fetch():
+        return stock_events.watch_calendar(clean)
+
+    try:
+        return {"data": _read("watch_cal", slot, 1800, fetch, lambda d: isinstance(d, dict) and "items" in d)}
+    except Exception as e:
+        raise HTTPException(502, f"自选日程异常: {e}") from e
 
 
 @router.get("/api/blocks")

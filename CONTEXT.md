@@ -61,13 +61,14 @@ _Avoid_: 第二条 /api/ovlab/market 轮询, future-ts-all, 第二份配对 JSON
 
 **资讯驾驶舱**:
 `/event` 顶栏紧挨套利。格子：财经日历 | 交易所公告 | 实时新闻（财联社 / 新浪见闻 / 金十 三栏各三分之一）；下行 X起爆（飙升+最热去重，不分 tab） | 热榜（NewsNow+REBANG 合成一格，微博/知乎/金十去重，雪球不拉） | AIHOT。快讯走同一份电报中心，三栏同订，不是推送，网页 10 秒拉已点亮的源，过期重取，不另开轮询。**财经日历** ← `GET /api/event/calendar`（钥匙 `event_cal` / `timeline`，300s 上一笔），上游短线侠 `getHotNewsByType type=timeline`，和 [jiuyan.033533.online](https://jiuyan.033533.online/) 同一口。**交易所公告** ← `GET /api/event/notices`（钥匙 `event_notice` / `list`，300s 上一笔），[快期 NoticeHub](https://noticehub.shinnytech.com/) 公开时间线（六家期货所），不带筛选参数（筛要登录）。不 iframe、不进 `event_cal` / `event_rank`。**热榜** ← `GET /api/event/ranks`（钥匙 `event_rank` / `sopilot` `newsnow` `rebang` `aihot`，180s 上一笔）：SoPilot 推文起爆榜 HTML（飙升+最热按链接去重成一列，不分 tab；标题可划选，点小图标开原文；卡片里有推文图就出缩略图，点开页内弹出、不新开标签，头像不算，不另打链接）、NewsNow `/api/s`、REBANG 首页+财经页、AIHOT 官方 `/api/v1/items` + `hot-topics` + `dailies/latest` + `/topics` 主题卡（官方 v1 无 topics 口）。不 iframe、不经 NewsNow 转 AIHOT、不进复盘预热/报价中心。
-入口: `frontend/src/pages/EventCockpit.tsx` + `frontend/src/components/event/`；后端 `backend/event_cal.py` + `backend/event_notice.py` + `backend/event_rank.py`；HTTP `GET /api/event/calendar` · `/notices` · `/ranks`。
+财经日历可切「自选」: 本机自选代码的财报预约 / 限售解禁 / 除权, `GET /api/watch-calendar`（钥匙 `watch_cal`，30 分钟，不进预热、不进报价中心）。
+入口: `frontend/src/pages/EventCockpit.tsx` + `frontend/src/components/event/`；后端 `backend/event_cal.py` + `backend/event_notice.py` + `backend/event_rank.py` + `backend/stock_events.py`；HTTP `GET /api/event/calendar` · `/notices` · `/ranks` · `/api/watch-calendar`。
 _Avoid_: 第二条快讯轮询, 把日历/热榜/公告塞进 telegraphHub, 塞进复盘预热, 报价中心, CTP, 第二把 aihot/event_notice 钥匙, iframe NoticeHub, 带筛选打快期登录墙
 
 **AI 观察**:
-`/ai-watch` 顶栏。原格子：OpenRouter Token / TTSI / 基建 ROI / 价格表 / 散点。底栏再挂 **AIHOT**（与资讯页同一把 `event_rank/aihot`，`GET /api/event/ranks?part=aihot`，180s）。不另开钥匙、不拉 SoPilot/NewsNow/REBANG。
-入口: `frontend/src/pages/AiWatch.tsx` + `frontend/src/components/ai-watch/AihotPanel.tsx`。
-_Avoid_: 第二把 aihot 钥匙, iframe, 把 AIHOT 塞进 aiw_or / aiw_ttsi / aiw_aa / aiw_infra
+`/ai-watch` 顶栏。原格子：OpenRouter Token / TTSI / 基建 ROI / 价格表 / 散点。顶上一条 **GPU 租金**（500.farm 对 Vast.ai 可租挂单的分组中位, B200 / H100 SXM / A100 SXM4, `GET /api/ai-watch/gpu-rent`, 钥匙 `gpu_rent` 1h, 不进预热）。底栏再挂 **AIHOT**（与资讯页同一把 `event_rank/aihot`，`GET /api/event/ranks?part=aihot`，180s）。不另开钥匙、不拉 SoPilot/NewsNow/REBANG。
+入口: `frontend/src/pages/AiWatch.tsx` + `frontend/src/components/ai-watch/AihotPanel.tsx` + `GpuRentStrip.tsx`；后端 `backend/gpu_rent.py`。
+_Avoid_: 第二把 aihot 钥匙, 第二把 gpu_rent, iframe, 把 AIHOT 或 GPU 租金塞进 aiw_or / aiw_ttsi / aiw_aa / aiw_infra
 
 **短线侠驾驶舱**:
 `/dxx` 顶栏紧挨宏观。格子：竞价封单 | 竞价/打板 | 涨停直播 | 情绪 | 板块强度 | 复盘/挖掘。只接免登录公开口：`getFengdanLast` / `getDabanData` / `getZtliveData` / `getChartByQingxu` / `getLastQxlive` / `getLiveByStrong` / `getFupanByYidong` / `getWajueMatch`。日历仍走资讯页 `event_cal`，不在这页再拉 timeline。一把钥匙 `dxx`（live 60s / 历史 300s，上一笔），不进复盘清单/预热、不进报价中心。QX 等是上游字段，页面标「不是本站评分」。挖掘只列匹配次数。点代码出 A 股分时日K（`?code=`），不另开轮询。
@@ -121,6 +122,9 @@ _Avoid_: 第二份 TTL、market._CACHE 再包一层、过期就打上游、旁�
 **问 AI**:
 使用者把自己的模型接到复盘页。复盘上下文和数据工具走现有入口。
 设置页「测试并保存」走 `POST /api/llm-probe`，不借用 `/api/chat`。
+Base URL 已以 `/chat/completions` 结尾则原样请求，不再补 `/v1` 或再拼一次。HTTP 404 同时提示检查地址和模型名。
+Windows 上订阅 CLI 子进程隐藏控制台，其它系统不变。
+定时复盘同一封摘要可再推飞书 / 企微 / 钉钉官方 webhook（接入 AI 页或 `VR_REVIEW_FEISHU` / `VR_REVIEW_WECOM` / `VR_REVIEW_DINGTALK`）。没配 SMTP 时只要有一条 webhook 也能发。不接受其它地址。
 工具参数解析失败回喂 `invalid_arguments`；超长结果给结构化截断说明，不硬截 JSON。
 打包复盘时单格异常标未取到，不整次 500。
 _Avoid_: chat widget, LLM service, 第二条对话口当探针

@@ -6,6 +6,7 @@ import { CockpitLayout, type CockpitRow } from "@/components/cockpit/CockpitLayo
 import { NewsAutoBar, NewsTriple } from "@/components/cockpit/NewsCockpitPanel";
 import { FreshTag } from "@/components/deriv/derivShared";
 import { EventCalPanel } from "@/components/event/EventCalPanel";
+import { WatchCalList } from "@/components/event/WatchCalList";
 import { EventNoticePanel } from "@/components/event/EventNoticePanel";
 import { mergeHotTabs, RankBoard, RankList, RankTabs, sopilotItems, useRankTab } from "@/components/event/EventRankPanel";
 import { usePolling } from "@/hooks/usePolling";
@@ -82,6 +83,7 @@ export function EventCockpit() {
   const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null);
   const [newsAuto, setNewsAuto] = useState(true);
   const [tick, setTick] = useState(0);
+  const [calMode, setCalMode] = useState<"market" | "watch">("market");
 
   useLayoutEffect(() => {
     setHeaderSlot(document.getElementById("cockpit-header-actions"));
@@ -106,7 +108,7 @@ export function EventCockpit() {
         {
           id: "event-cal",
           title: "财经日历",
-          hint: "短线侠日程 · 与九言同一口",
+          hint: "全市场日程, 或按自选看财报 / 解禁 / 除权",
           icon: <CalendarDays size={14} />,
           accent: "#ffcc00",
           defaultW: 0.26,
@@ -114,11 +116,21 @@ export function EventCockpit() {
           right: <FreshTag updated={calPoll.updated} />,
           bodyClassName: "overflow-hidden",
           body: (
-            <EventCalPanel
-              data={calPoll.data}
-              error={calPoll.error}
-              loading={!calPoll.data && !calPoll.error}
-            />
+            <div className="flex h-full min-h-0 flex-col">
+              <div className="flex shrink-0 gap-1 px-2 pt-1">
+                <button type="button" onClick={() => setCalMode("market")} className={cn("rounded px-2 py-0.5 text-[11px]", calMode === "market" ? "bg-primary/20 text-primary" : "text-slate-400")}>全市场</button>
+                <button type="button" onClick={() => setCalMode("watch")} className={cn("rounded px-2 py-0.5 text-[11px]", calMode === "watch" ? "bg-primary/20 text-primary" : "text-slate-400")}>自选</button>
+              </div>
+              <div className="min-h-0 flex-1">
+                {calMode === "watch" ? <WatchCalList /> : (
+                  <EventCalPanel
+                    data={calPoll.data}
+                    error={calPoll.error}
+                    loading={!calPoll.data && !calPoll.error}
+                  />
+                )}
+              </div>
+            </div>
           ),
         },
         {
@@ -221,7 +233,7 @@ export function EventCockpit() {
       ],
     },
   ], [
-    newsAuto, calPoll.data, calPoll.error, calPoll.updated,
+    newsAuto, calMode, calPoll.data, calPoll.error, calPoll.updated,
     noticePoll.data, noticePoll.error, noticePoll.updated,
     ranks, rankPoll.error, soItems, hotTabs, hot.id, hot.items,
     ah.id, ah.items,

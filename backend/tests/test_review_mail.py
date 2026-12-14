@@ -182,6 +182,31 @@ def test_prefs_override_env(monkeypatch, tmp_path):
     assert rm.resolved()["to"] == "env@qq.com"
 
 
+def test_hook_only_official_hosts():
+    import review_hooks
+
+    assert review_hooks.check_hook(
+        "feishu", "https://open.feishu.cn/open-apis/bot/v2/hook/abc",
+    ).endswith("/abc")
+    try:
+        review_hooks.check_hook("wecom", "https://evil.example/cgi-bin/webhook/send?key=1")
+        raise AssertionError("expected ValueError")
+    except ValueError:
+        pass
+    body = review_hooks.payload("dingtalk", "复盘")
+    assert body["msgtype"] == "text"
+    assert body["text"]["content"] == "复盘"
+
+
+def test_save_prefs_rejects_bad_hook(monkeypatch, tmp_path):
+    monkeypatch.setenv("VR_DATA_DIR", str(tmp_path))
+    try:
+        rm.save_prefs({"feishu": "https://example.com/bot/v2/hook/x"})
+        raise AssertionError("expected ValueError")
+    except ValueError as e:
+        assert "webhook" in str(e)
+
+
 def test_save_prefs_rejects_bad_time(monkeypatch, tmp_path):
     monkeypatch.setenv("VR_DATA_DIR", str(tmp_path))
     try:

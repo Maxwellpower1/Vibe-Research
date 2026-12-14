@@ -5,6 +5,7 @@ from typing import Any
 
 import astock
 import etf_shares
+import stock_events
 import gstock
 import market
 import newsradar
@@ -637,6 +638,10 @@ _HANDLERS = {
     "query_dividend": lambda a: _pick(astock.dividend_history(str(a["code"])), None, 12),
     "query_announcements": lambda a: _pick(astock.announcements(str(a["code"])), ("title", "date", "type"), 15),
     "query_lockup": lambda a: astock.lockup_expiry(str(a["code"])),
+    "query_buyback": lambda a: stock_events.share_buyback(str(a["code"])),
+    "query_pledge": lambda a: stock_events.equity_pledge(str(a["code"])),
+    "query_survey": lambda a: stock_events.institution_survey(str(a["code"])),
+    "query_convertible": lambda a: stock_events.convertible_bonds(str(a["code"])),
     "query_investor_qa": _investor_qa,
     "query_concepts": _concepts,
     "query_industry_comparison": lambda a: astock.industry_comparison(top_n=max(5, min(int(a.get("top_n") or 20), 50))),

@@ -15,6 +15,12 @@ test("event page reuses telegraphHub and event calendar", () => {
   assert.match(page, /peekTelegraphItems/);
   assert.match(page, /FEED_SOURCES/);
   assert.match(page, /EventCalPanel/);
+  assert.match(page, /WatchCalList/);
+  assert.match(page, /calMode === "watch"/);
+  const watch = readFileSync(join(root, "src/components/event/WatchCalList.tsx"), "utf8");
+  assert.match(watch, /api\.watchCalendar/);
+  assert.match(watch, /useWatchCodes/);
+  assert.doesNotMatch(watch, /useQuotes|quoteHub/);
   assert.match(page, /EventNoticePanel/);
   assert.match(page, /api\.eventCalendar/);
   assert.match(page, /api\.eventNotices/);

@@ -710,6 +710,36 @@ export interface DragonTiger {
 }
 export interface LockupRow { date: string; type: string; shares: number; able_shares: number; ratio: number }
 export interface Lockup { history: LockupRow[]; upcoming: LockupRow[] }
+export interface BuybackRow {
+  code: string; name: string; progress: string | null; plan_start: string; plan_end: string;
+  price_cap: number | null; shares_upper: number | null; amount_upper: number | null;
+  done_shares: number | null; done_amount: number | null; latest_notice: string; objective: string;
+}
+export interface PledgeRow {
+  date: string; code: string; name: string; pledge_ratio_pct: number | null;
+  pledged_shares_10k: number | null; pledged_mktcap_10k: number | null;
+}
+export interface SurveyRow {
+  code: string; name: string; notice_date: string; survey_date: string;
+  org_count: number | null; survey_way: string; place: string;
+}
+export interface BondRow {
+  code: string; name: string; status: string; convert_price: number | null;
+  bond_price: number | null; convert_value: number | null; premium_pct: number | null; expire_date: string;
+}
+export interface StockEvents {
+  code: string;
+  buyback: BuybackRow[];
+  pledge: { rows: PledgeRow[]; note: string };
+  survey: SurveyRow[];
+  bonds: BondRow[];
+}
+export interface WatchCalItem {
+  date: string; code: string; name: string; kind: "earnings" | "lockup" | "exdiv" | string; text: string;
+}
+export interface WatchCalBoard { items: WatchCalItem[]; codes: string[]; today: string }
+export interface GpuSeries { gpu: string; points: [number, number][]; latest: number | null; error?: string; unavailable?: boolean }
+export interface GpuRentBoard { series: GpuSeries[]; unit: string; note: string; source: string }
 export interface Board { name: string; code: string; change_pct: number | string; lead_stock: string }
 export interface Blocks { total: number; boards: Board[]; concept_tags: string[] }
 export interface HotConcept { concept: string; bk: string; hit: number }
@@ -1148,6 +1178,9 @@ export interface ReviewMailStatus {
   enabled: boolean;
   at: string;
   to: string | null;
+  feishu: string | null;
+  wecom: string | null;
+  dingtalk: string | null;
   smtp_ready: boolean;
   llm_ready: boolean;
   llm_model: string | null;
@@ -1193,7 +1226,7 @@ export interface ReviewArchiveDiff {
 export const api = {
   reviewWarmup: () => get<ReviewWarmupStatus>("/market/review-warmup"),
   reviewMailStatus: () => get<ReviewMailStatus>("/market/review-mail"),
-  reviewMailSave: (body: { enabled?: boolean; at?: string; to?: string }) =>
+  reviewMailSave: (body: { enabled?: boolean; at?: string; to?: string; feishu?: string; wecom?: string; dingtalk?: string }) =>
     request<ReviewMailStatus>("/market/review-mail", "PUT", body),
   reviewMailRun: () => request<ReviewMailRun>("/market/review-mail/run", "POST"),
   reviewSnapshot: (opts?: { scope?: "paint" | "top" | "full" }) => {
@@ -1372,6 +1405,9 @@ export const api = {
     get<IwencaiSelect>(`/iwencai/select?q=${encodeURIComponent(q)}&limit=${limit}`),
   dragonTiger: (code: string) => get<DragonTiger>(`/dragon-tiger?code=${code}`),
   lockup: (code: string) => get<Lockup>(`/lockup?code=${code}`),
+  stockEvents: (code: string) => get<StockEvents>(`/stock-events?code=${encodeURIComponent(code)}`),
+  watchCalendar: (codes: string[]) =>
+    get<WatchCalBoard>(`/watch-calendar?codes=${encodeURIComponent(codes.slice(0, 40).join(","))}`),
   blocks: (code: string) => get<Blocks>(`/blocks?code=${code}`),
   hotConcepts: (code: string) => get<HotConcept[]>(`/hot-concepts?code=${code}`),
   investorQa: (code: string) => get<QaRow[]>(`/investor-qa?code=${code}`),
@@ -1435,6 +1471,7 @@ export const api = {
   spendIndex: () => get<SpendIndexResp>("/ai-watch/spend-index"),
   aaModels: () => get<AaModelsResp>("/ai-watch/aa-models"),
   aiInfra: () => get<AiInfraResp>("/ai-watch/ai-infra"),
+  gpuRent: () => get<GpuRentBoard>("/ai-watch/gpu-rent"),
 };
 
 export interface OrShareRow {

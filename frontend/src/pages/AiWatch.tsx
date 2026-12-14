@@ -1,4 +1,5 @@
 import { AiGrid } from "@/components/ai-watch/AiGrid";
+import { GpuRentStrip } from "@/components/ai-watch/GpuRentStrip";
 import { AihotPanel } from "@/components/ai-watch/AihotPanel";
 import { OpenRouterPanel } from "@/components/ai-watch/OpenRouterPanel";
 import { EventPanel, ModelPricePanel, TtsiTrendPanel, ValueScatterPanel } from "@/components/ai-watch/ModelCostPanel";
@@ -32,6 +33,7 @@ const CELLS = [
 export function AiWatch() {
   return (
     <div className="flex flex-col lg:h-full lg:min-h-0 lg:flex-1">
+      <GpuRentStrip />
       <AiGrid cells={CELLS} />
     </div>
   );

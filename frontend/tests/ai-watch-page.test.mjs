@@ -11,6 +11,7 @@ test("ai-watch hangs AIHOT from the same event_rank key", () => {
   const panel = readFileSync(join(root, "src/components/ai-watch/AihotPanel.tsx"), "utf8");
   const grid = readFileSync(join(root, "src/components/ai-watch/AiGrid.tsx"), "utf8");
   const api = readFileSync(join(root, "src/lib/api.ts"), "utf8");
+  assert.match(page, /GpuRentStrip/);
   assert.match(page, /AihotPanel/);
   assert.match(page, /id: "aihot"/);
   assert.match(panel, /eventRanks\("aihot"\)/);
@@ -19,6 +20,11 @@ test("ai-watch hangs AIHOT from the same event_rank key", () => {
   assert.match(panel, /主题/);
   assert.match(grid, /grid-rows-5/);
   assert.match(api, /part=\$\{encodeURIComponent\(part\)\}/);
+  assert.match(api, /gpuRent:/);
+  assert.match(api, /\/ai-watch\/gpu-rent/);
+  const gpu = readFileSync(join(root, "src/components/ai-watch/GpuRentStrip.tsx"), "utf8");
+  assert.match(gpu, /api\.gpuRent/);
+  assert.doesNotMatch(gpu, /useQuotes|quoteHub/);
   assert.doesNotMatch(panel, /openRouterUsage|aiInfra|useQuotes|quoteHub|telegraphHub/);
   assert.doesNotMatch(page, /event-sopilot|NewsNow|REBANG/);
 });

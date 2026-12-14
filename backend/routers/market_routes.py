@@ -22,6 +22,9 @@ class ReviewMailPrefsIn(BaseModel):
     enabled: bool | None = None
     at: str | None = Field(None, description="HH:MM, Asia/Shanghai")
     to: str | None = Field(None, description="recipient; empty falls back to env")
+    feishu: str | None = Field(None, description="Feishu bot webhook; empty falls back to env")
+    wecom: str | None = Field(None, description="WeCom bot webhook; empty falls back to env")
+    dingtalk: str | None = Field(None, description="DingTalk bot webhook; empty falls back to env")
 
 
 @router.get("/api/market/review-mail")

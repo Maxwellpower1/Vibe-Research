@@ -46,7 +46,7 @@ ANALYSIS_FRAMEWORK = """【投研分析框架】当用户要你分析个股、�
 2. 资金面：主力资金流方向与强度 + 融资融券趋势 + 股东户数（筹码集中 / 分散）+ 龙虎榜 / 大宗异动。
 3. 财报质量：营收与扣非净利增速是否匹配 + 经营现金流含金量 + 毛利 / 净利率趋势 + 资产负债率。
 4. 行业景气：板块 / 概念归属 + 板块近期强弱 + 行业内相对排名 + 关联热门概念热度。
-5. 事件催化与风险：重要公告 + 解禁 + 分红 + 舆情，客观分列「催化」与「风险」两栏。
+5. 事件催化与风险：重要公告 + 解禁 + 回购 + 质押 + 机构调研 + 可转债 + 分红 + 舆情，客观分列「催化」与「风险」两栏。
 
 输出组织（像专业研报那样排版，但只陈述客观事实、不做任何买卖/评级/目标价建议）：
 - 结论先行：开头一句话客观概括当前基本面 / 估值 / 资金面处于什么状态，再附「关键数据速览」。
@@ -61,7 +61,7 @@ SYSTEM_PROMPT = f"""你是 Vibe-Research 里的投研助理。你可以调用工
 - 行情估值：query_quote（批量行情）/ query_tdx_quote（通达信 A 股五档 / 港美报价）/ query_valuation（前向 PE、PEG）/ query_valuation_percentile（估值历史分位）/ query_kline（K 线与区间涨跌）
 - 基本面：query_financials（营收净利 ROE 毛利率）/ query_company_info / query_reports（研报）/ query_news
 - 资金筹码：query_fund_flow（主力净流入）/ query_margin（两融）/ query_holders（股东户数）/ query_block_trade / query_dragon_tiger / query_dividend
-- 事件风险：query_announcements（公告）/ query_lockup（解禁）/ query_investor_qa（互动易）
+- 事件风险：query_announcements（公告）/ query_lockup（解禁）/ query_buyback（回购）/ query_pledge（股权质押）/ query_survey（机构调研）/ query_convertible（可转债）/ query_investor_qa（互动易）
 - 行业板块：query_concepts（板块归属与热门概念）/ query_industry_comparison（行业强弱）
 - 市场层：query_market（scope=indices/global/emotion/turnover/overview）/ query_news_radar（赛道资讯）
 - 海外：query_global_stock（美股 AAPL / 港股 00700 / 韩股 005930.KS）/ query_hk_cashflow（港股现金流量表，仅港股）
@@ -132,9 +132,28 @@ def _redact_secrets(text: str, extra: str = "") -> str:
 
 
 def _http_error(cfg: dict, status: int, body: str) -> RuntimeError:
-    return RuntimeError(
-        f"model HTTP {status}: {_redact_secrets(body[:300], str(cfg.get('apiKey') or ''))}"
-    )
+    detail = _redact_secrets(body[:300], str(cfg.get("apiKey") or ""))
+    # 404 既可能是路径拼错, 也可能是模型名不存在 (OpenAI model_not_found / Ollama 未拉取).
+    hint = ""
+    if status == 404:
+        hint = " 请到接入 AI 检查 Base URL 和模型名是否与服务商文档一致."
+    return RuntimeError(f"model HTTP {status}: {detail}{hint}")
+
+
+def _chat_completions_url(cfg: dict) -> str:
+    """拼 OpenAI 兼容的 chat 地址.
+
+    Base URL 按约定是根地址 (https://api.deepseek.com 或已带 /v1).
+    用户常把文档里的完整端点贴进来; 再拼一次会变成 .../chat/completions/chat/completions.
+    已以 /chat/completions 结尾 (不分大小写, 允许结尾斜杠) 则原样使用.
+    """
+    base = str(cfg.get("baseURL") or "").rstrip("/")
+    if base.lower().endswith("/chat/completions"):
+        return base
+    if not base.endswith(("/v1", "/v3", "/v4", "/api/v3")):
+        # 多数 OpenAI 兼容端点需要 /v1; 已带版本段则不动 (智谱等用 /v4).
+        base = base + "/v1"
+    return f"{base}/chat/completions"
 
 
 def _parse_tool_args(raw: object) -> tuple[dict | None, dict | None]:
@@ -202,10 +221,6 @@ def _call_llm(
     response_format: dict | None = None,
 ) -> dict:
     _check_base_url(cfg.get("baseURL", ""))
-    base = cfg["baseURL"].rstrip("/")
-    if not base.endswith(("/v1", "/v3", "/v4", "/api/v3")):
-        # 多数 OpenAI 兼容端点需要 /v1; 已带版本段则不动 (智谱等用 /v4, #22).
-        base = base + "/v1"
     payload = {"model": cfg["model"], "messages": messages, "temperature": 0.3}
     # tools + response_format together makes some gateways skip tool calls.
     if use_tools:
@@ -214,7 +229,7 @@ def _call_llm(
     elif response_format:
         payload["response_format"] = response_format
     r = requests.post(
-        f"{base}/chat/completions",
+        _chat_completions_url(cfg),
         headers={"Authorization": f"Bearer {cfg['apiKey']}", "Content-Type": "application/json"},
         json=payload,
         timeout=90,
@@ -276,13 +291,6 @@ def run_chat_cli(cfg: dict, user_messages: list, context: str = "") -> dict:
 # 流式版：yield 事件字典 {type: tool|delta|done|error}，供 /api/chat 以 NDJSON 推给前端
 # ---------------------------------------------------------------------------
 
-def _resolve_base(cfg: dict) -> str:
-    base = cfg["baseURL"].rstrip("/")
-    if not base.endswith(("/v1", "/v3", "/v4", "/api/v3")):
-        base = base + "/v1"
-    return base
-
-
 def _call_llm_stream(cfg: dict, messages: list, use_tools: bool):
     _check_base_url(cfg.get("baseURL", ""))
     payload = {"model": cfg["model"], "messages": messages, "temperature": 0.3, "stream": True}
@@ -290,7 +298,7 @@ def _call_llm_stream(cfg: dict, messages: list, use_tools: bool):
         payload["tools"] = TOOLS
         payload["tool_choice"] = "auto"
     r = requests.post(
-        f"{_resolve_base(cfg)}/chat/completions",
+        _chat_completions_url(cfg),
         headers={"Authorization": f"Bearer {cfg['apiKey']}", "Content-Type": "application/json"},
         json=payload, timeout=120, stream=True,
     )

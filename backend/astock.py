@@ -1513,13 +1513,16 @@ def _numf(v):
 
 
 def eastmoney_datacenter(report_name: str, columns: str = "ALL", filter_str: str = "",
-                         page_size: int = 50, sort_columns: str = "", sort_types: str = "-1") -> list[dict]:
+                         page_size: int = 50, sort_columns: str = "", sort_types: str = "-1",
+                         extra: dict | None = None) -> list[dict]:
     """东财数据中心统一查询 —— 龙虎榜/解禁/融资融券/大宗交易/股东户数/分红 共用（已内置限流）。"""
     params = {
         "reportName": report_name, "columns": columns, "filter": filter_str,
         "pageNumber": "1", "pageSize": str(page_size),
         "sortColumns": sort_columns, "sortTypes": sort_types, "source": "WEB", "client": "WEB",
     }
+    if extra:
+        params.update(extra)
     try:
         d = em_get(_DATACENTER_URL, params=params, timeout=15).json()
     except Exception:

@@ -1,6 +1,7 @@
 from fastapi import APIRouter, HTTPException
 
 import ai_watch
+import gpu_rent
 from api_common import _dc
 
 router = APIRouter(tags=["ai-watch"])
@@ -31,6 +32,16 @@ def aa_models():
         return {"data": data}
     except Exception as e:
         raise HTTPException(502, f"大模型价格表异常: {e}") from e
+
+
+@router.get("/api/ai-watch/gpu-rent")
+def gpu_rent_view():
+    """B200 / H100 SXM / A100 SXM4 近一年租金中位. Key gpu_rent, 1h. Not warmup."""
+    try:
+        data = _dc("gpu_rent", "all", 3600, gpu_rent.gpu_rent, lambda d: isinstance(d, dict) and bool(d.get("series")))
+        return {"data": data}
+    except Exception as e:
+        raise HTTPException(502, f"GPU 租金异常: {e}") from e
 
 
 @router.get("/api/ai-watch/ai-infra")

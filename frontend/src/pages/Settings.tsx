@@ -395,12 +395,18 @@ function ReviewMailCard() {
   const [enabled, setEnabled] = useState(false);
   const [at, setAt] = useState("16:10");
   const [to, setTo] = useState("");
+  const [feishu, setFeishu] = useState("");
+  const [wecom, setWecom] = useState("");
+  const [dingtalk, setDingtalk] = useState("");
 
   const apply = (d: ReviewMailStatus) => {
     setSt(d);
     setEnabled(d.enabled);
     setAt(d.at || "16:10");
     setTo(d.to || "");
+    setFeishu(d.feishu || "");
+    setWecom(d.wecom || "");
+    setDingtalk(d.dingtalk || "");
     setErr("");
   };
 
@@ -417,7 +423,9 @@ function ReviewMailCard() {
   const save = async () => {
     setSaving(true);
     try {
-      const next = await api.reviewMailSave({ enabled, at, to: to.trim() });
+      const next = await api.reviewMailSave({
+        enabled, at, to: to.trim(), feishu: feishu.trim(), wecom: wecom.trim(), dingtalk: dingtalk.trim(),
+      });
       apply(next);
       toast.success(next.enabled ? `已开启，交易日 ${next.at} 发送` : "已关闭定时");
     } catch (e) {
@@ -447,7 +455,7 @@ function ReviewMailCard() {
         <Mail className="h-4 w-4 text-primary" /> 定时复盘邮件
       </h3>
       <p className="mb-3 text-xs text-muted-foreground">
-        开关、时间和收件人在这里改，立刻生效。A 股休市日不发。SMTP 授权码和模型 key 仍在
+        开关、时间、邮箱和群机器人在这里改，立刻生效。A 股休市日不发。有 webhook 时可以不配 SMTP。SMTP 授权码和模型 key 仍在
         <code className="mx-1 rounded bg-muted/50 px-1">backend/.env</code>
         （网页「问 AI」的 key 定时任务读不到）。
       </p>
@@ -498,6 +506,21 @@ function ReviewMailCard() {
             className="field-input"
           />
         </div>
+      </div>
+      <div className="mb-3 grid gap-3">
+        <div className="field">
+          <label className="field-label" htmlFor="review-feishu">飞书机器人</label>
+          <input id="review-feishu" value={feishu} onChange={(e) => setFeishu(e.target.value)} placeholder="https://open.feishu.cn/open-apis/bot/v2/hook/..." className="field-input" />
+        </div>
+        <div className="field">
+          <label className="field-label" htmlFor="review-wecom">企业微信机器人</label>
+          <input id="review-wecom" value={wecom} onChange={(e) => setWecom(e.target.value)} placeholder="https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=..." className="field-input" />
+        </div>
+        <div className="field">
+          <label className="field-label" htmlFor="review-dingtalk">钉钉机器人</label>
+          <input id="review-dingtalk" value={dingtalk} onChange={(e) => setDingtalk(e.target.value)} placeholder="https://oapi.dingtalk.com/robot/send?access_token=..." className="field-input" />
+        </div>
+        <p className="text-[11px] text-muted-foreground">只接受这三家官方 webhook。钉钉若设置了关键词，请包含「复盘」。</p>
       </div>
       {st?.last_error && (
         <p className="mb-2 text-xs text-destructive">上次失败：{st.last_error}</p>

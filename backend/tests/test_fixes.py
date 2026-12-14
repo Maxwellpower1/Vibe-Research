@@ -233,6 +233,81 @@ def test_run_probe_no_tools(monkeypatch):
 
 # ── CLI 流式：子进程挂起时超时真正生效（不再无限期阻塞） ────────────
 
+def test_chat_url_does_not_double_completions():
+    full = "https://api.example.com/v1/chat/completions"
+    assert chat._chat_completions_url({"baseURL": full}) == full
+    assert chat._chat_completions_url({"baseURL": full + "/"}) == full
+    mixed = "https://api.example.com/V1/Chat/Completions"
+    assert chat._chat_completions_url({"baseURL": mixed}) == mixed
+    assert chat._chat_completions_url({"baseURL": "https://api.example.com"}) == (
+        "https://api.example.com/v1/chat/completions"
+    )
+    assert chat._chat_completions_url({"baseURL": "https://api.example.com/v1"}) == (
+        "https://api.example.com/v1/chat/completions"
+    )
+    assert chat._chat_completions_url({"baseURL": "https://open.bigmodel.cn/api/paas/v4"}) == (
+        "https://open.bigmodel.cn/api/paas/v4/chat/completions"
+    )
+
+
+def test_call_llm_posts_full_endpoint_once(monkeypatch):
+    seen = {}
+
+    class R:
+        status_code = 200
+        text = ""
+
+        def json(self):
+            return {"choices": [{"message": {"content": "hi"}}]}
+
+    def fake_post(url, headers=None, json=None, timeout=None, stream=False):
+        seen["url"] = url
+        return R()
+
+    monkeypatch.setattr(chat.requests, "post", fake_post)
+    chat._call_llm(
+        {"baseURL": "https://api.example.com/v1/chat/completions/", "apiKey": "k", "model": "m"},
+        [{"role": "user", "content": "hi"}],
+        use_tools=False,
+    )
+    assert seen["url"] == "https://api.example.com/v1/chat/completions"
+
+
+def test_http_404_names_base_url_and_model():
+    err = chat._http_error({"apiKey": "sk-SECRETKEY99", "model": "missing"}, 404, "model not found sk-SECRETKEY99")
+    msg = str(err)
+    assert "404" in msg
+    assert "Base URL" in msg
+    assert "模型名" in msg
+    assert "sk-SECRETKEY99" not in msg
+
+
+def test_cli_hides_console_on_windows(monkeypatch):
+    import os
+
+    seen = {}
+
+    class Proc:
+        returncode = 0
+        stdout = "ok"
+        stderr = ""
+
+    def fake_run(*args, **kwargs):
+        seen["kwargs"] = kwargs
+        return Proc()
+
+    monkeypatch.setattr(cli_runtime, "detect_cli", lambda kind: "claude")
+    monkeypatch.setattr(cli_runtime.subprocess, "run", fake_run)
+    assert cli_runtime.run_cli("claude", "sys", "user") == "ok"
+    kw = seen["kwargs"]
+    if os.name == "nt":
+        assert kw["creationflags"] & cli_runtime.subprocess.CREATE_NO_WINDOW
+        assert kw["startupinfo"].wShowWindow == cli_runtime.subprocess.SW_HIDE
+    else:
+        assert "creationflags" not in kw
+        assert "startupinfo" not in kw
+
+
 def test_run_cli_stream_timeout(monkeypatch):
     import sys
 

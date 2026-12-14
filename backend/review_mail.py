@@ -19,6 +19,7 @@ from typing import Any
 
 import mailer
 import review_context
+import review_hooks
 import trading_calendar
 
 BEIJING = timezone(timedelta(hours=8))
@@ -82,7 +83,20 @@ def resolved() -> dict[str, Any]:
         "enabled": enabled,
         "at": f"{hour:02d}:{minute:02d}",
         "to": to_addr,
+        "feishu": _hook_url(p, "feishu", "VR_REVIEW_FEISHU"),
+        "wecom": _hook_url(p, "wecom", "VR_REVIEW_WECOM"),
+        "dingtalk": _hook_url(p, "dingtalk", "VR_REVIEW_DINGTALK"),
     }
+
+
+def _hook_url(prefs: dict[str, Any], kind: str, env_name: str) -> str:
+    raw = str(prefs.get(kind) or "").strip() or _env(env_name)
+    if not raw:
+        return ""
+    try:
+        return review_hooks.check_hook(kind, raw)
+    except ValueError:
+        return ""
 
 
 def save_prefs(patch: dict[str, Any]) -> dict[str, Any]:
@@ -100,6 +114,9 @@ def save_prefs(patch: dict[str, Any]) -> dict[str, Any]:
         if to_addr and "@" not in parseaddr(to_addr)[1]:
             raise ValueError("收件邮箱无效")
         cur["to"] = to_addr
+    for kind in ("feishu", "wecom", "dingtalk"):
+        if kind in patch and patch[kind] is not None:
+            cur[kind] = review_hooks.check_hook(kind, str(patch[kind]))
     tmp = _prefs_path().with_suffix(".json.tmp")
     tmp.write_text(json.dumps(cur, ensure_ascii=False, indent=2), encoding="utf-8")
     tmp.replace(_prefs_path())
@@ -230,9 +247,11 @@ def run_once(*, force: bool = False) -> dict[str, Any]:
         return {"ok": False, "error": "未配置 VR_REVIEW_LLM_MODEL / BASE_URL / API_KEY (或 cli provider)"}
     if not llm_ready():
         return {"ok": False, "error": "定时复盘的模型不可用 (检查 CLI 是否已安装登录)"}
-    if not mailer.mail_ready():
-        return {"ok": False, "error": "未配置 SMTP_USER / SMTP_PASS"}
-    if not to_addr:
+    hooks = review_hooks.configured(pref)
+    mail_on = bool(mailer.mail_ready() and to_addr)
+    if not mail_on and not hooks:
+        if not mailer.mail_ready():
+            return {"ok": False, "error": "未配置 SMTP_USER / SMTP_PASS, 也没有飞书/企微/钉钉 webhook"}
         return {"ok": False, "error": "未配置收件人 (接入 AI 页或 VR_REVIEW_MAIL_TO / NOTIFY_EMAIL)"}
     if not force and not pref["enabled"]:
         return {"ok": False, "skipped": True, "error": "定时已关闭"}
@@ -251,24 +270,42 @@ def run_once(*, force: bool = False) -> dict[str, Any]:
         prompt = review_context.build_user_prompt(snap)
         content = _run_llm(cfg, prompt, snap)
         subject = f"Vibe-Research 复盘 {day}"
-        mailer.send_mail(to_addr, subject, content)
+        sent: list[str] = []
+        channel_errors: list[str] = []
+        if mail_on:
+            try:
+                mailer.send_mail(to_addr, subject, content)
+                sent.append("mail")
+            except Exception as e:
+                channel_errors.append(f"mail: {e}"[:160])
+        for kind, url in hooks:
+            try:
+                review_hooks.post_text(kind, url, f"复盘 {day}\n\n{content}")
+                sent.append(kind)
+            except Exception as e:
+                channel_errors.append(f"{kind}: {e}"[:160])
+        if not sent:
+            raise RuntimeError("; ".join(channel_errors) or "没有发出去")
         _archive(day, snap, content)
+        delivered = to_addr if "mail" in sent else "+".join(sent)
         _save_disk_state({
             "last_sent_date": day,
-            "last_to": to_addr,
+            "last_to": delivered,
             "last_ok": True,
             "last_error": None,
             "collect_errors": collect_errors[-8:],
         })
         _STATE["last_ok"] = True
         _STATE["last_sent_date"] = day
-        _STATE["last_to"] = to_addr
+        _STATE["last_to"] = delivered
         _STATE["last_finished"] = datetime.now(BEIJING).isoformat(timespec="seconds")
-        log.info("review mail sent to %s (%s chars)", to_addr, len(content))
+        log.info("review summary sent via %s (%s chars)", "+".join(sent), len(content))
         return {
             "ok": True,
             "date": day,
-            "to": to_addr,
+            "to": delivered,
+            "channels": sent,
+            "channel_errors": channel_errors,
             "chars": len(content),
             "collect_errors": collect_errors,
         }
@@ -294,6 +331,9 @@ def status() -> dict[str, Any]:
         "enabled": pref["enabled"],
         "at": pref["at"],
         "to": pref["to"] or None,
+        "feishu": pref["feishu"] or None,
+        "wecom": pref["wecom"] or None,
+        "dingtalk": pref["dingtalk"] or None,
         "smtp_ready": mailer.mail_ready(),
         "llm_ready": llm_ready(),
         "llm_model": (cfg or {}).get("model") if cfg else None,
