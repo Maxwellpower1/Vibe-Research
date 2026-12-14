@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from "react";
 import { api, ApiError, type ClsTelegraph, type ClsTelegraphItem } from "@/lib/api";
 
-export type FeedSource = "cls" | "lives" | "jin10";
-export const FEED_SOURCES: FeedSource[] = ["cls", "lives", "jin10"];
+export type FeedSource = "cls" | "lives" | "jin10" | "ths";
+export const FEED_SOURCES: FeedSource[] = ["cls", "lives", "jin10", "ths"];
 
 export function itemKey(it: ClsTelegraphItem, i: number) {
   return String(it.id ?? `${it.time}-${i}`);
@@ -41,6 +41,7 @@ type Snap = {
   cls: ClsTelegraph | null;
   lives: ClsTelegraph | null;
   jin10: ClsTelegraph | null;
+  ths: ClsTelegraph | null;
   err: Partial<Record<FeedSource, string | null>>;
   loading: Partial<Record<FeedSource, boolean>>;
   newCount: number;
@@ -50,20 +51,22 @@ type Snap = {
 export function feedOf(snap: Snap, src: FeedSource): ClsTelegraph | null {
   if (src === "lives") return snap.lives;
   if (src === "jin10") return snap.jin10;
+  if (src === "ths") return snap.ths;
   return snap.cls;
 }
 
 let seenId = readSeen();
-const primed: Record<FeedSource, boolean> = { cls: false, lives: false, jin10: false };
+const primed: Record<FeedSource, boolean> = { cls: false, lives: false, jin10: false, ths: false };
 const seenKeys = new Set<string>();
 let snap: Snap = {
   cls: null,
   lives: null,
   jin10: null,
+  ths: null,
   err: {},
   loading: { cls: true },
   newCount: 0,
-  fresh: { cls: new Set(), lives: new Set(), jin10: new Set() },
+  fresh: { cls: new Set(), lives: new Set(), jin10: new Set(), ths: new Set() },
 };
 const listeners = new Set<() => void>();
 let timer: number | null = null;
@@ -87,7 +90,11 @@ async function pull(src: FeedSource, silent: boolean) {
     if (src === "cls") {
       next = await api.clsTelegraph(LIMIT);
     } else {
-      const lives = await api.marketLives(1, LIMIT, src === "jin10" ? "jin10" : undefined);
+      const lives = await api.marketLives(
+        1,
+        LIMIT,
+        src === "jin10" ? "jin10" : src === "ths" ? "ths" : undefined,
+      );
       next = {
         count: lives.count,
         items: lives.items.map((it) => ({

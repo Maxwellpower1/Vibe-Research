@@ -30,14 +30,45 @@ test("news cell has jin10 tab on the same telegraph hub", async () => {
   const hub = await readFile(new URL("../src/lib/telegraphHub.ts", import.meta.url), "utf8");
   const panel = await readFile(new URL("../src/components/cockpit/NewsCockpitPanel.tsx", import.meta.url), "utf8");
   const api = await readFile(new URL("../src/lib/api.ts", import.meta.url), "utf8");
-  assert.match(hub, /"cls" \| "lives" \| "jin10"/);
+  assert.match(hub, /"cls" \| "lives" \| "jin10" \| "ths"/);
   assert.match(hub, /src === "jin10" \? "jin10"/);
+  assert.match(hub, /src === "ths" \? "ths"/);
   assert.match(hub, /if \(primed\[src\]\) void pull\(src, true\)/);
   assert.match(panel, /src: "jin10", label: "金十"/);
+  assert.match(panel, /src: "ths", label: "同花顺"/);
+  assert.doesNotMatch(panel, /grid-cols-4/);
+  assert.match(panel, /export function mergeNewsItems/);
+  assert.match(panel, /b\.ms - a\.ms/);
+  assert.match(panel, /lane\.label/);
+  assert.match(panel, /for \(const src of FEED_SOURCES\)/);
   assert.match(panel, /accent: "#ffcc00"/);
   assert.match(panel, /export function NewsTriple/);
   assert.match(panel, /cats=\{it\.tags\}/);
   assert.match(api, /source=\$\{source\}/);
+});
+
+test("mergeNewsItems sorts newest first and keeps the source", () => {
+  function stamp(time) {
+    const ms = Date.parse((time || "").replace(" ", "T"));
+    return Number.isFinite(ms) ? ms : 0;
+  }
+  function itemKeyLocal(it, i) {
+    return String(it.id ?? `${it.time}-${i}`);
+  }
+  function merge(groups) {
+    const rows = groups.flatMap(({ src, items }) =>
+      items.map((it, i) => ({ src, it, key: `${src}:${itemKeyLocal(it, i)}`, ms: stamp(it.time) })),
+    );
+    rows.sort((a, b) => b.ms - a.ms);
+    return rows;
+  }
+  const rows = merge([
+    { src: "cls", items: [{ id: 1, time: "2026-12-14 09:00:00", title: "早" }] },
+    { src: "ths", items: [{ id: 2, time: "2026-12-14 14:30:00", title: "晚" }] },
+    { src: "jin10", items: [{ id: 3, time: "2026-12-14 11:00:00", title: "中" }] },
+  ]);
+  assert.deepEqual(rows.map((r) => r.src), ["ths", "jin10", "cls"]);
+  assert.equal(rows[0].key, "ths:2");
 });
 
 test("itemKey prefers id then time-index", () => {

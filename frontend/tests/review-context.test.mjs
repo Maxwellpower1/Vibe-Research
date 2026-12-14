@@ -138,7 +138,11 @@ test("Daily Review and Ask AI send the packed snapshot", () => {
   assert.ok(reviewSrc.indexOf('id: "flow"') < reviewSrc.indexOf('id: "watch"'), "板块资金在首行, 自选在左下");
   assert.ok(reviewSrc.indexOf('id: "sectors"') < reviewSrc.indexOf('id: "flow"'), "热点左、板块资金右");
   assert.match(reviewSrc, /\["inflow", "主力"\]/);
+  assert.match(reviewSrc, /\["ipo", "打新"\]/);
+  assert.match(reviewSrc, /d\.seg === "ipo"/);
+  assert.doesNotMatch(reviewSrc, /api\.ipoCalendar/);
   assert.match(hookSrc, /ashare\.review\.v2/);
+  assert.match(hookSrc, /"ipo"/);
   assert.match(hookSrc, /"inflow"/);
   assert.doesNotMatch(reviewSrc, /今日大盘数据：\$\{d\.dataSummary\}/);
   assert.match(askSrc, /getContext\?:/);

@@ -10,7 +10,7 @@ export type SectorKind = "01" | "02";
 export interface ReviewContextInput {
   watchCodes: string[];
   sectorKind?: SectorKind;
-  newsSource?: FeedSource;
+  newsSource?: Exclude<FeedSource, "ths">;
 }
 
 export async function collectReviewContext(input: ReviewContextInput): Promise<string> {

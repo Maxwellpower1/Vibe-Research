@@ -336,7 +336,7 @@ def _quote_item(q: dict, canon: str, *, amount: float = 0.0, turnover: float = 0
 
 
 def quotes_map(codes: list[str]) -> dict[str, dict]:
-    """Tencent equities/indices. A-share / HK / US miss fills easy-tdx. Max 80. Futures stay on futures_quotes."""
+    """Tencent equities/indices. A-share / HK / US miss fills easy-tdx, then official Tonghuashun if keyed. Max 80. Futures stay on futures_quotes."""
     wanted: list[tuple[str, str]] = []
     seen_raw: set[str] = set()
     seen_canon: set[str] = set()
@@ -413,6 +413,23 @@ def quotes_map(codes: list[str]) -> dict[str, dict]:
             elif re.fullmatch(r"hk\d{5}", canon, re.I):
                 out[canon[2:]] = item
             elif re.fullmatch(r"us[A-Za-z]{1,5}", canon, re.I):
+                out[canon[2:]] = item
+    miss_hi = [
+        canon for _raw, canon in wanted
+        if not (out.get(canon) or {}).get("price")
+    ]
+    if miss_hi:
+        import hithink
+
+        extra = hithink.quotes_for_hub(miss_hi)
+        for raw, canon in wanted:
+            q = extra.get(canon) or extra.get(raw)
+            if not q or not q.get("price"):
+                continue
+            item = _quote_item(q, canon, amount=_num(q.get("amount")))
+            out[raw] = item
+            out[canon] = item
+            if re.fullmatch(r"(?:sh|sz|bj)\d{6}", canon):
                 out[canon[2:]] = item
     return out
 

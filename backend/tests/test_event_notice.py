@@ -62,8 +62,9 @@ def test_notices_inject_fetch():
 
 def test_http_key_not_in_review_jobs():
     route = inspect.getsource(event_routes.event_notices)
-    assert '"event_notice"' in route and '"list"' in route and "300" in route
+    assert '"event_notice"' in route and '"list"' in route and '"ths"' in route and "300" in route
     assert "event_notice.notices" in route
+    assert "lives_feed.ths_notices" in route
     assert "product=" not in route and "exchange=" not in route
     warm = inspect.getsource(review_jobs.warm_dc_jobs)
     live = inspect.getsource(review_jobs.live_jobs)

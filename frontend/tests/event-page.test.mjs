@@ -24,8 +24,13 @@ test("event page reuses telegraphHub and event calendar", () => {
   assert.match(page, /EventNoticePanel/);
   assert.match(page, /api\.eventCalendar/);
   assert.match(page, /api\.eventNotices/);
+  assert.match(page, /noticeMode === "ths"/);
+  assert.match(page, /eventNotices\("ths"\)/);
+  assert.match(page, />公告</);
   assert.ok(page.indexOf("event-cal") < page.indexOf("event-notice"), "财经日历在左");
-  assert.ok(page.indexOf("event-notice") < page.indexOf("event-news"), "公告在日历右、新闻左");
+  assert.ok(page.indexOf("event-notice") < page.indexOf("event-news"), "公告在新闻左边那一栏");
+  assert.match(page, /lg:w-\[52%\]/);
+  assert.match(page, /boards\.newsCol/);
   const cal = readFileSync(join(root, "src/components/event/EventCalPanel.tsx"), "utf8");
   assert.match(cal, /export function labelCalDay/);
   assert.match(cal, /今天/);
@@ -54,18 +59,19 @@ test("event page reuses telegraphHub and event calendar", () => {
   assert.match(hub, /export function peekTelegraphItems/);
 });
 
-test("event page hangs three public rank boards", () => {
+test("event page hangs two public rank boards", () => {
   const page = readFileSync(join(root, "src/pages/EventCockpit.tsx"), "utf8");
   const api = readFileSync(join(root, "src/lib/api.ts"), "utf8");
   const rank = readFileSync(join(root, "src/components/event/EventRankPanel.tsx"), "utf8");
   assert.match(page, /api\.eventRanks/);
   assert.match(page, /event-sopilot/);
   assert.match(page, /event-hot/);
-  assert.match(page, /event-aihot/);
+  assert.doesNotMatch(page, /event-aihot/);
+  assert.doesNotMatch(page, /AIHOT/);
+  assert.match(page, /eventRanks\("sopilot,newsnow,rebang"\)/);
   assert.doesNotMatch(page, /id: "event-newsnow"/);
   assert.doesNotMatch(page, /id: "event-rebang"/);
-  assert.ok(page.indexOf("event-news") < page.indexOf("event-sopilot"), "热榜在第二行");
-  assert.ok(page.indexOf("event-hot") < page.indexOf("event-aihot"), "合成热榜在 AIHOT 前");
+  assert.ok(page.indexOf("event-cal") < page.indexOf("event-sopilot"), "热榜在日历下面");
   assert.match(api, /eventRanks/);
   assert.match(api, /\/event\/ranks/);
   assert.match(api, /aihot\?/);
@@ -96,10 +102,7 @@ test("event page hangs three public rank boards", () => {
   assert.doesNotMatch(rank, /lg:max-w-\[36vw\]/);
   assert.match(page, /东方财富/);
   assert.match(page, /X起爆/);
-  assert.match(page, /AIHOT/);
   assert.match(page, /#1d9bf0/);
-  assert.match(page, /#c084fc/);
-  assert.match(page, /主题/);
   assert.doesNotMatch(page, /telegraphHub.*ranks|clsTelegraph/);
   assert.doesNotMatch(page, /useQuotes/);
 });

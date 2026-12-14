@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { CalendarDays, Flame, Landmark, RefreshCw, Rss, Sparkles, Twitter } from "lucide-react";
+import { CalendarDays, Flame, Landmark, RefreshCw, Rss, Twitter } from "lucide-react";
 import { AskAiButton } from "@/components/ui/AskAiButton";
 import { CockpitLayout, type CockpitRow } from "@/components/cockpit/CockpitLayout";
 import { NewsAutoBar, NewsTriple } from "@/components/cockpit/NewsCockpitPanel";
@@ -8,14 +8,13 @@ import { FreshTag } from "@/components/deriv/derivShared";
 import { EventCalPanel } from "@/components/event/EventCalPanel";
 import { WatchCalList } from "@/components/event/WatchCalList";
 import { EventNoticePanel } from "@/components/event/EventNoticePanel";
-import { mergeHotTabs, RankBoard, RankList, RankTabs, sopilotItems, useRankTab } from "@/components/event/EventRankPanel";
+import { mergeHotTabs, RankBoard, RankList, sopilotItems, useRankTab } from "@/components/event/EventRankPanel";
 import { usePolling } from "@/hooks/usePolling";
 import { api, type EventCalBoard, type EventNoticeBoard, type EventRankBoard, type EventRankItem } from "@/lib/api";
 import { FEED_SOURCES, peekTelegraphItems } from "@/lib/telegraphHub";
 import { cn } from "@/lib/utils";
 
 const HOT_PREFER = ["财联社", "东方财富", "华尔街见闻", "金十", "微博"];
-const AH_PREFER = ["全部", "主题", "热点", "精选"];
 
 function packCal(cal: EventCalBoard | null): string[] {
   const days = cal?.days ?? [];
@@ -55,10 +54,9 @@ function packEventContext(
   notices: EventNoticeBoard | null,
   ranks: EventRankBoard | null,
   hotItems: EventRankItem[],
-  ahItems: EventRankItem[],
 ): string {
   const lines = ["# 资讯页快照"];
-  const names = { cls: "财联社", lives: "新浪/见闻", jin10: "金十" } as const;
+  const names = { cls: "财联社", lives: "新浪/见闻", jin10: "金十", ths: "同花顺" } as const;
   for (const src of FEED_SOURCES) {
     const news = peekTelegraphItems(src).slice(0, 10);
     lines.push("", `## 快讯 (${names[src]})`);
@@ -71,11 +69,10 @@ function packEventContext(
   }
   lines.push("", "## 财经日历");
   lines.push(...packCal(cal));
-  lines.push("", "## 交易所公告");
+  lines.push("", notices?.src === "ths" ? "## 公告" : "## 交易所公告");
   lines.push(...packNotices(notices));
   lines.push(...packItems("X起爆", sopilotItems(ranks?.sopilot)));
   lines.push(...packItems("热榜", hotItems));
-  lines.push(...packItems("AIHOT", ahItems));
   return lines.join("\n");
 }
 
@@ -84,6 +81,7 @@ export function EventCockpit() {
   const [newsAuto, setNewsAuto] = useState(true);
   const [tick, setTick] = useState(0);
   const [calMode, setCalMode] = useState<"market" | "watch">("market");
+  const [noticeMode, setNoticeMode] = useState<"exch" | "ths">("exch");
 
   useLayoutEffect(() => {
     setHeaderSlot(document.getElementById("cockpit-header-actions"));
@@ -91,17 +89,23 @@ export function EventCockpit() {
 
   const calPoll = usePolling(() => api.eventCalendar(), 300_000, [tick], true);
   const noticePoll = usePolling(() => api.eventNotices(), 300_000, [tick], true);
-  const rankPoll = usePolling(() => api.eventRanks(), 180_000, [tick], true);
+  const thsNoticePoll = usePolling(
+    () => api.eventNotices("ths"),
+    300_000,
+    [tick],
+    noticeMode === "ths",
+  );
+  const rankPoll = usePolling(() => api.eventRanks("sopilot,newsnow,rebang"), 180_000, [tick], true);
   const ranks = rankPoll.data;
   const hotTabs = useMemo(
     () => mergeHotTabs(ranks?.newsnow?.tabs, ranks?.rebang?.tabs),
     [ranks?.newsnow?.tabs, ranks?.rebang?.tabs],
   );
   const hot = useRankTab(hotTabs, HOT_PREFER);
-  const ah = useRankTab(ranks?.aihot?.tabs, AH_PREFER);
   const soItems = sopilotItems(ranks?.sopilot);
 
-  const rows: CockpitRow[] = useMemo(() => [
+  const boards = useMemo(() => {
+    const topLeft: CockpitRow[] = [
     {
       defaultH: 1,
       panels: [
@@ -111,7 +115,7 @@ export function EventCockpit() {
           hint: "全市场日程, 或按自选看财报 / 解禁 / 除权",
           icon: <CalendarDays size={14} />,
           accent: "#ffcc00",
-          defaultW: 0.26,
+          defaultW: 0.46,
           mobileH: "h-[48vh]",
           right: <FreshTag updated={calPoll.updated} />,
           bodyClassName: "overflow-hidden",
@@ -136,35 +140,41 @@ export function EventCockpit() {
         {
           id: "event-notice",
           title: "交易所公告",
-          hint: "六家期货所 · 快期公开时间线",
+          hint: "期货所时间线, 或同花顺公司公告",
           icon: <Landmark size={14} />,
           accent: "#fb7185",
-          defaultW: 0.30,
+          defaultW: 0.54,
           mobileH: "h-[48vh]",
-          right: <FreshTag updated={noticePoll.updated} />,
+          right: <FreshTag updated={noticeMode === "ths" ? thsNoticePoll.updated : noticePoll.updated} />,
           bodyClassName: "overflow-hidden",
           body: (
-            <EventNoticePanel
-              data={noticePoll.data}
-              error={noticePoll.error}
-              loading={!noticePoll.data && !noticePoll.error}
-            />
+            <div className="flex h-full min-h-0 flex-col">
+              <div className="flex shrink-0 gap-1 px-2 pt-1">
+                <button type="button" onClick={() => setNoticeMode("exch")} className={cn("rounded px-2 py-0.5 text-[11px]", noticeMode === "exch" ? "bg-primary/20 text-primary" : "text-slate-400")}>期货所</button>
+                <button type="button" onClick={() => setNoticeMode("ths")} className={cn("rounded px-2 py-0.5 text-[11px]", noticeMode === "ths" ? "bg-primary/20 text-primary" : "text-slate-400")}>公告</button>
+              </div>
+              <div className="min-h-0 flex-1">
+                {noticeMode === "ths" ? (
+                  <EventNoticePanel
+                    data={thsNoticePoll.data}
+                    error={thsNoticePoll.error}
+                    loading={!thsNoticePoll.data && !thsNoticePoll.error}
+                  />
+                ) : (
+                  <EventNoticePanel
+                    data={noticePoll.data}
+                    error={noticePoll.error}
+                    loading={!noticePoll.data && !noticePoll.error}
+                  />
+                )}
+              </div>
+            </div>
           ),
-        },
-        {
-          id: "event-news",
-          title: "实时新闻",
-          hint: "与复盘同一口",
-          icon: <Rss size={14} />,
-          accent: "#ffcc00",
-          defaultW: 0.44,
-          mobileH: "h-[56vh]",
-          right: <NewsAutoBar auto={newsAuto} onAuto={setNewsAuto} />,
-          bodyClassName: "overflow-hidden",
-          body: <NewsTriple auto={newsAuto} />,
         },
       ],
     },
+    ];
+    const bottomLeft: CockpitRow[] = [
     {
       defaultH: 1,
       panels: [
@@ -174,7 +184,7 @@ export function EventCockpit() {
           hint: "推文起爆",
           icon: <Twitter size={14} />,
           accent: "#1d9bf0",
-          defaultW: 0.30,
+          defaultW: 0.42,
           mobileH: "h-[52vh]",
           bodyClassName: "overflow-hidden",
           body: (
@@ -192,7 +202,7 @@ export function EventCockpit() {
           hint: "聚合",
           icon: <Flame size={14} />,
           accent: "#2ee59d",
-          defaultW: 0.40,
+          defaultW: 0.58,
           mobileH: "h-[52vh]",
           bodyClassName: "overflow-hidden",
           body: (
@@ -206,37 +216,34 @@ export function EventCockpit() {
             />
           ),
         },
-        {
-          id: "event-aihot",
-          title: "AIHOT",
-          hint: "AI 动态",
-          icon: <Sparkles size={14} />,
-          accent: "#c084fc",
-          defaultW: 0.30,
-          mobileH: "h-[52vh]",
-          right: (
-            <RankTabs
-              tabs={(ranks?.aihot?.tabs ?? []).map((t) => ({ id: t.id, name: t.name, count: t.items.length }))}
-              value={ah.id}
-              onChange={ah.setId}
-            />
-          ),
-          bodyClassName: "overflow-hidden",
-          body: (
-            <RankList
-              items={ah.items}
-              loading={!ranks && !rankPoll.error}
-              error={rankPoll.error}
-            />
-          ),
-        },
       ],
     },
-  ], [
-    newsAuto, calMode, calPoll.data, calPoll.error, calPoll.updated,
+    ];
+    const newsCol: CockpitRow[] = [
+      {
+        defaultH: 1,
+        panels: [
+          {
+            id: "event-news",
+            title: "实时新闻",
+            hint: "四源按时间合成",
+            icon: <Rss size={14} />,
+            accent: "#ffcc00",
+            defaultW: 1,
+            mobileH: "h-[70vh]",
+            right: <NewsAutoBar auto={newsAuto} onAuto={setNewsAuto} />,
+            bodyClassName: "overflow-hidden",
+            body: <NewsTriple auto={newsAuto} />,
+          },
+        ],
+      },
+    ];
+    return { topLeft, bottomLeft, newsCol };
+  }, [
+    newsAuto, calMode, noticeMode, calPoll.data, calPoll.error, calPoll.updated,
     noticePoll.data, noticePoll.error, noticePoll.updated,
+    thsNoticePoll.data, thsNoticePoll.error, thsNoticePoll.updated,
     ranks, rankPoll.error, soItems, hotTabs, hot.id, hot.items,
-    ah.id, ah.items,
   ]);
 
   const headerActions = (
@@ -254,7 +261,12 @@ export function EventCockpit() {
       </button>
       <AskAiButton
         context=""
-        getContext={() => packEventContext(calPoll.data, noticePoll.data, ranks, hot.items, ah.items)}
+        getContext={() => packEventContext(
+          calPoll.data,
+          noticeMode === "ths" ? thsNoticePoll.data : noticePoll.data,
+          ranks,
+          hot.items,
+        )}
         label="问 AI"
         scopeKey="event"
         suggestions={[
@@ -270,7 +282,19 @@ export function EventCockpit() {
   return (
     <div className="relative flex flex-col bg-background lg:h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden">
       {headerSlot ? createPortal(headerActions, headerSlot) : null}
-      <CockpitLayout rows={rows} />
+      <div className="flex min-h-0 flex-1 flex-col gap-px bg-[#2a2a2a] lg:h-full lg:flex-row">
+        <div className="flex min-h-0 min-w-0 flex-col lg:h-full lg:w-[48%]">
+          <div className="flex min-h-0 flex-col lg:h-1/2">
+            <CockpitLayout rows={boards.topLeft} />
+          </div>
+          <div className="flex min-h-0 flex-1 flex-col lg:h-1/2">
+            <CockpitLayout rows={boards.bottomLeft} />
+          </div>
+        </div>
+        <div className="flex min-h-0 min-w-0 flex-col lg:h-full lg:w-[52%]">
+          <CockpitLayout rows={boards.newsCol} />
+        </div>
+      </div>
     </div>
   );
 }

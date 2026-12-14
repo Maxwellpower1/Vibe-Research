@@ -1144,6 +1144,16 @@ def light_kline(code: str, resolution: str = "1D", num: int = 365) -> dict:
         except Exception:
             bars = []
 
+    if not bars and res not in ("1", "5"):
+        try:
+            import hithink
+
+            hit = hithink.daily_bars(symbol, n)
+        except Exception:
+            hit = {}
+        if hit.get("bars"):
+            return hit
+
     if not bars:
         return {}
 

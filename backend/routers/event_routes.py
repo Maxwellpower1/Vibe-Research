@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 
 import event_cal
 import event_notice
@@ -54,8 +54,26 @@ def event_calendar():
 
 
 @router.get("/api/event/notices")
-def event_notices():
-    """NoticeHub public timeline. Key event_notice/list, 300s. No login filters."""
+def event_notices(part: str = Query("")):
+    """NoticeHub timeline, or part=ths for Tonghuashun company notices.
+
+    Same key family event_notice. Slots list and ths, 300s. No login filters.
+    """
+    if part == "ths":
+        import lives_feed
+        data = _part(
+            "event_notice",
+            "ths",
+            300,
+            lives_feed.ths_notices,
+            lives_feed.ths_notices_ok,
+            "连不上同花顺公告",
+        )
+        if not data:
+            raise HTTPException(502, "连不上同花顺公告")
+        return {"data": data}
+    if part:
+        raise HTTPException(400, "unknown part")
     data = _part(
         "event_notice",
         "list",
@@ -85,8 +103,9 @@ def event_ranks(part: str | None = None):
     """
     wanted = _RANK_PARTS
     if part:
-        wanted = tuple(row for row in _RANK_PARTS if row[0] == part)
-        if not wanted:
+        names = [p.strip() for p in part.split(",") if p.strip()]
+        wanted = tuple(row for row in _RANK_PARTS if row[0] in names)
+        if len(wanted) != len(set(names)):
             raise HTTPException(400, "unknown part")
     out: dict = {}
     with ThreadPoolExecutor(max_workers=len(wanted)) as pool:

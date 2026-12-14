@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import json
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import astock
@@ -162,6 +162,126 @@ def parse_jin10_js(payload: str, size: int) -> list[dict]:
         if len(out) >= size:
             break
     return out
+
+
+_SHANGHAI = timezone(timedelta(hours=8))
+# Live-news column. Company notices live on the event notice cell, not here.
+_THS_NEWS = ((21103, "快讯"), (21111, "异动"))
+_THS_NOTICE_TAG = 34843
+
+
+def _ths_clock(ms) -> str:
+    if not isinstance(ms, (int, float)) or ms <= 0:
+        return ""
+    return datetime.fromtimestamp(ms / 1000, tz=_SHANGHAI).strftime("%Y-%m-%d %H:%M:%S")
+
+
+def parse_ths_flash_page(data: dict, label: str) -> list[dict]:
+    """One Tonghuashun flash page -> lives rows. Missing summary stays empty."""
+    items = data.get("items") if isinstance(data, dict) else None
+    if not isinstance(items, list):
+        return []
+    out: list[dict] = []
+    for it in items:
+        if not isinstance(it, dict):
+            continue
+        title = str(it.get("title") or "").strip()
+        if not title:
+            continue
+        summary = str(it.get("summary") or "").strip()
+        if summary == title:
+            summary = ""
+        out.append({
+            "id": str(it.get("id") or ""),
+            "title": title,
+            "content": summary,
+            "time": _ths_clock(it.get("create_time_ms")),
+            "tags": [label],
+            "_ms": it.get("create_time_ms") or 0,
+        })
+    return out
+
+
+def merge_ths_flash(pages: list[tuple[str, dict]], size: int) -> list[dict]:
+    """Newest first, drop duplicate ids, cap at size. Strips the sort key."""
+    seen: set[str] = set()
+    rows: list[dict] = []
+    for label, data in pages:
+        for row in parse_ths_flash_page(data, label):
+            key = row["id"] or row["title"]
+            if key in seen:
+                continue
+            seen.add(key)
+            rows.append(row)
+    rows.sort(key=lambda r: r.get("_ms") or 0, reverse=True)
+    out: list[dict] = []
+    for row in rows[: max(1, size)]:
+        item = {k: v for k, v in row.items() if k != "_ms"}
+        out.append(item)
+    return out
+
+
+def ths_notices_ok(data) -> bool:
+    return isinstance(data, dict) and isinstance(data.get("items"), list)
+
+
+def ths_notices() -> dict:
+    """Tonghuashun company-notice flash. Same item shape as event notices.
+
+    No key raises and does not hit the network. Not warmed up.
+    """
+    import hithink
+
+    if not hithink.enabled():
+        raise hithink.HithinkError(2001, "missing HITHINK_FINANCE_API_KEY")
+    data = hithink.get(
+        "/api/news/flash/list",
+        {"tag_id": _THS_NOTICE_TAG, "seq": "0"},
+    ) or {}
+    items: list[dict] = []
+    for it in data.get("items") or []:
+        if not isinstance(it, dict):
+            continue
+        title = str(it.get("title") or "").strip()
+        if not title:
+            continue
+        summary = str(it.get("summary") or "").strip()
+        if summary == title:
+            summary = ""
+        url = str(it.get("encoded_url") or "").strip()
+        items.append({
+            "id": str(it.get("id") or ""),
+            "exchange": "",
+            "title": title,
+            "summary": summary or None,
+            "published": _ths_clock(it.get("create_time_ms")),
+            "url": url or None,
+        })
+    return {"items": items, "count": len(items), "src": "ths"}
+
+
+def ths_flash(size: int = 40) -> dict:
+    """Tonghuashun A-share flash and moves. Same item shape as market_lives.
+
+    No key means the client raises and this column shows the error. Not warmed up.
+    """
+    import hithink
+
+    n = max(1, min(int(size or 40), 50))
+    pages: list[tuple[str, dict]] = []
+    errors: list[Exception] = []
+    for tag_id, label in _THS_NEWS:
+        try:
+            pages.append((label, hithink.get(
+                "/api/news/flash/list",
+                {"tag_id": tag_id, "seq": "0"},
+            )))
+        except Exception as exc:
+            errors.append(exc)
+    items = merge_ths_flash(pages, n)
+    if not items and errors:
+        raise errors[0]
+    return {"source": "ths", "count": len(items), "items": items}
 
 
 def jin10_flash(size: int = 40) -> dict:

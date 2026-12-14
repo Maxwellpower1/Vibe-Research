@@ -81,6 +81,52 @@ def test_parse_sina_and_wscn_items():
     assert lives_feed.jin10_tags({"channel": [1, 3], "important": 0}) == ["股票"]
     assert lives_feed.jin10_tags({"channel": [1, 4], "important": 1}) == ["重要", "预告"]
     assert lives_feed.jin10_tags({"channel": [1], "important": 0}) == []
+    merged = lives_feed.merge_ths_flash([
+        ("快讯", {"items": [
+            {"id": "1", "title": "乙二醇大跌", "summary": "报4877", "create_time_ms": 1797228291000},
+            {"id": "1", "title": "重复", "summary": "丢掉", "create_time_ms": 1797228291000},
+        ]}),
+        ("公告", {"items": [
+            {"id": "9", "title": "基石药业", "summary": None, "create_time_ms": 1797220899000},
+        ]}),
+        ("异动", {"items": [
+            {"id": "3", "title": "智谱拉升", "summary": "智谱拉升", "create_time_ms": 1797228476000},
+        ]}),
+    ], 40)
+    assert [x["id"] for x in merged] == ["3", "1", "9"]
+    assert merged[0]["tags"] == ["异动"]
+    assert merged[0]["content"] == ""
+    assert merged[0]["time"] == "2026-12-14 14:07:56"
+    assert merged[1]["content"] == "报4877"
+    assert merged[2]["tags"] == ["公告"]
+    assert 34843 not in [tag for tag, _label in lives_feed._THS_NEWS]
+
+
+def test_ths_notices_maps_company_flash(monkeypatch):
+    import hithink
+
+    monkeypatch.setattr(hithink, "enabled", lambda: True)
+
+    def fake_get(path, params=None, **_k):
+        assert path == "/api/news/flash/list"
+        assert params["tag_id"] == 34843
+        return {"items": [{
+            "id": "9",
+            "title": "狮头股份拟收购",
+            "summary": "交易价格6.62亿元",
+            "encoded_url": "https://news.10jqka.com.cn/x.shtml",
+            "create_time_ms": 1797154007000,
+        }, {"id": "0", "title": ""}]}
+
+    monkeypatch.setattr(hithink, "get", fake_get)
+    out = lives_feed.ths_notices()
+    assert out["src"] == "ths"
+    assert out["count"] == 1
+    assert out["items"][0]["title"] == "狮头股份拟收购"
+    assert out["items"][0]["summary"] == "交易价格6.62亿元"
+    assert out["items"][0]["url"] == "https://news.10jqka.com.cn/x.shtml"
+    assert out["items"][0]["exchange"] == ""
+    assert lives_feed.ths_notices_ok(out)
 
 
 def test_future_daily_parses_jsonp(monkeypatch):

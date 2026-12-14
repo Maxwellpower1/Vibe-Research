@@ -1,6 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { newsTag, tagColor } from "@/lib/newsTag";
-import { feedOf, itemKey, loadTelegraph, markClsSeen, useTelegraph, type FeedSource } from "@/lib/telegraphHub";
+import { FEED_SOURCES, feedOf, itemKey, loadTelegraph, markClsSeen, useTelegraph, type FeedSource } from "@/lib/telegraphHub";
 import type { ClsTelegraphItem } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -37,9 +37,26 @@ function TagPills({
   );
 }
 
-function NewsRow({ it, isNew }: { it: ClsTelegraphItem; isNew: boolean }) {
+function newsStamp(time: string): number {
+  const ms = Date.parse((time || "").replace(" ", "T"));
+  return Number.isFinite(ms) ? ms : 0;
+}
+
+/** Newest first. Same timestamp keeps the source order it was given. */
+export function mergeNewsItems(
+  groups: { src: FeedSource; items: ClsTelegraphItem[] }[],
+): { src: FeedSource; it: ClsTelegraphItem; key: string }[] {
+  const rows = groups.flatMap(({ src, items }) =>
+    items.map((it, i) => ({ src, it, key: `${src}:${itemKey(it, i)}`, ms: newsStamp(it.time) })),
+  );
+  rows.sort((a, b) => b.ms - a.ms);
+  return rows;
+}
+
+function NewsRow({ it, isNew, source }: { it: ClsTelegraphItem; isNew: boolean; source: FeedSource }) {
   const extra = it.content || it.summary || "";
   const body = extra && extra !== it.title ? extra : null;
+  const lane = NEWS_LANES.find((l) => l.src === source);
   return (
     <article
       className={cn(
@@ -51,6 +68,11 @@ function NewsRow({ it, isNew }: { it: ClsTelegraphItem; isNew: boolean }) {
         <span className="font-mono text-[12px] tabular-nums text-slate-400">
           {(it.time || "").slice(11, 16) || (it.time || "").slice(-8, -3) || "—"}
         </span>
+        {lane ? (
+          <span className="text-[11px] font-semibold leading-none" style={{ color: lane.accent }}>
+            {lane.label}
+          </span>
+        ) : null}
         <TagPills title={it.title} extra={extra} isNew={isNew} cats={it.tags} />
       </div>
       <p className="mt-0.5 text-[14px] font-semibold leading-6 text-slate-100">{it.title}</p>
@@ -63,6 +85,7 @@ export const NEWS_LANES: { src: FeedSource; label: string; accent: string }[] = 
   { src: "cls", label: "财联社", accent: "#ff4d4d" },
   { src: "lives", label: "新浪/见闻", accent: "#5b9cff" },
   { src: "jin10", label: "金十", accent: "#ffcc00" },
+  { src: "ths", label: "同花顺", accent: "#22d3ee" },
 ];
 
 export function NewsAutoBar({ auto, onAuto }: { auto: boolean; onAuto: (v: boolean) => void }) {
@@ -121,81 +144,48 @@ export function NewsFeedBar({
   );
 }
 
-/** Three equal lanes. Same telegraph hub, no second poll. */
+/** One timeline. Same telegraph hub, no second poll. */
 export function NewsTriple({ auto }: { auto: boolean }) {
-  const snap = useTelegraph();
-  return (
-    <div className="grid h-full min-h-0 grid-cols-3">
-      {NEWS_LANES.map(({ src, label, accent }) => {
-        const n = feedOf(snap, src)?.count;
-        const neu = snap.fresh[src]?.size ?? 0;
-        return (
-          <div
-            key={src}
-            className="flex min-h-0 min-w-0 flex-col border-l border-[#2a2a2a] first:border-l-0"
-            style={{ boxShadow: `inset 2px 0 0 ${accent}` }}
-          >
-            <div
-              className="flex h-8 shrink-0 items-center gap-1.5 border-b border-[#2a2a2a] px-2.5"
-              style={{ background: `${accent}18` }}
-            >
-              <span className="truncate text-[13px] font-semibold tracking-wide" style={{ color: accent }}>
-                {label}
-              </span>
-              {neu > 0 ? (
-                <span
-                  className="shrink-0 rounded-sm px-1 text-[10px] font-semibold leading-4 text-black"
-                  style={{ background: accent }}
-                >
-                  +{neu}
-                </span>
-              ) : null}
-              {n != null ? (
-                <span className="ml-auto shrink-0 font-mono text-[11px] tabular-nums text-slate-500">{n}</span>
-              ) : null}
-            </div>
-            <div className="min-h-0 flex-1">
-              <NewsCockpitPanel source={src} auto={auto} />
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-/** CLS + Sina/Wallstreetcn + Jin10 feed for the review cockpit cell. */
-export function NewsCockpitPanel({ source, auto }: { source: FeedSource; auto: boolean }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const snap = useTelegraph();
-  const data = feedOf(snap, source);
-  const err = snap.err[source];
-  const loading = snap.loading[source];
-  const fresh = snap.fresh[source];
+  const rows = useMemo(
+    () => mergeNewsItems(NEWS_LANES.map(({ src }) => ({ src, items: feedOf(snap, src)?.items ?? [] }))),
+    [snap],
+  );
+  const any = NEWS_LANES.some(({ src }) => feedOf(snap, src));
+  const loading = !any && NEWS_LANES.some(({ src }) => snap.loading[src]);
+  const freshSig = FEED_SOURCES.map((src) => [...(snap.fresh[src] ?? [])].join(",")).join("|");
 
   useEffect(() => {
-    void loadTelegraph(source);
-  }, [source]);
+    for (const src of FEED_SOURCES) void loadTelegraph(src);
+  }, []);
 
   useEffect(() => {
     if (snap.cls) markClsSeen();
   }, [snap.cls]);
 
   useEffect(() => {
-    if (!auto || !fresh.size) return;
+    if (!auto || !freshSig) return;
     boxRef.current?.scrollTo({ top: 0, behavior: "smooth" });
-  }, [auto, fresh]);
+  }, [auto, freshSig]);
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div ref={boxRef} className="min-h-0 flex-1 space-y-1 overflow-y-auto scroll-smooth p-1.5">
-        {err && <p className="px-1 py-4 text-center text-[13px] text-rose-400/80">{err}</p>}
-        {loading && !data && <p className="py-6 text-center text-[13px] text-slate-600">加载中…</p>}
-        {data && !(data.items?.length) && <p className="py-6 text-center text-[13px] text-slate-600">暂无数据</p>}
-        {(data?.items ?? []).map((it, i) => (
-          <NewsRow key={itemKey(it, i)} it={it} isNew={fresh.has(itemKey(it, i))} />
-        ))}
-      </div>
+    <div ref={boxRef} className="h-full min-h-0 space-y-1 overflow-y-auto scroll-smooth p-1.5">
+      {NEWS_LANES.map(({ src, label }) => (
+        snap.err[src] ? (
+          <p key={src} className="px-1 text-[12px] text-rose-400/80">{label}: {snap.err[src]}</p>
+        ) : null
+      ))}
+      {loading && <p className="py-6 text-center text-[13px] text-slate-600">加载中…</p>}
+      {any && !rows.length && <p className="py-6 text-center text-[13px] text-slate-600">暂无数据</p>}
+      {rows.map((row) => (
+        <NewsRow
+          key={row.key}
+          it={row.it}
+          source={row.src}
+          isNew={snap.fresh[row.src]?.has(row.key.slice(row.src.length + 1)) ?? false}
+        />
+      ))}
     </div>
   );
 }

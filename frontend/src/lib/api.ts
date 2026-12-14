@@ -504,6 +504,21 @@ export interface MarketLiveItem {
 export interface MarketLives {
   source: string; count: number; items: MarketLiveItem[];
 }
+export interface IpoCalendarItem {
+  market: string;
+  status: string;
+  thscode: string | null;
+  ticker: string;
+  name: string;
+  subscription_code: string | null;
+  subscription_date: string | null;
+  listing_date: string | null;
+  issue_price: number | null;
+}
+export interface IpoCalendar {
+  count: number;
+  items: IpoCalendarItem[];
+}
 
 export interface FinStockProfit {
   code: string; name: string; industry: string;
@@ -1299,7 +1314,8 @@ export const api = {
     return resp.blob();
   },
   eventCalendar: () => get<EventCalBoard>("/event/calendar"),
-  eventNotices: () => get<EventNoticeBoard>("/event/notices"),
+  eventNotices: (part?: "ths") =>
+    get<EventNoticeBoard>(`/event/notices${part ? `?part=${part}` : ""}`),
   eventRanks: (part?: string) =>
     get<EventRankBoard>(`/event/ranks${part ? `?part=${encodeURIComponent(part)}` : ""}`),
   dxxBoard: () => get<DxxBoard>("/dxx/board"),
@@ -1312,9 +1328,10 @@ export const api = {
     get<FutureDaily>(`/market/future-daily?code=${encodeURIComponent(code)}&n=${n}`),
   stockBoardsBatch: (codes: string[]) =>
     get<Record<string, StockBoards>>(`/market/stock-boards-batch?codes=${encodeURIComponent(codes.slice(0, 12).join(","))}`),
-  marketLives: (page = 1, size = 40, source?: "jin10") =>
+  marketLives: (page = 1, size = 40, source?: "jin10" | "ths") =>
     get<MarketLives>(`/market/lives?page=${page}&size=${size}${source ? `&source=${source}` : ""}`),
   marketBreadth: () => get<MarketBreadth>("/market/breadth"),
+  ipoCalendar: () => get<IpoCalendar>("/market/ipo-calendar"),
   thsProfile: (code: string) =>
     get<ThsProfile>(`/market/ths-profile?code=${encodeURIComponent(code)}`),
   /** 同花顺 fuyao 快照/K线. 独立源, 不进报价中心. */

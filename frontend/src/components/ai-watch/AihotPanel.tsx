@@ -6,7 +6,7 @@ import { api } from "@/lib/api";
 
 const AH_PREFER = ["主题", "全部", "热点", "精选"];
 
-/** Same event_rank/aihot fill as /event. part=aihot, no second family. */
+/** event_rank/aihot via part=aihot. Not on /event. No second family. */
 export function AihotPanel({ className, panelId, isZoomed, onToggleZoom }: PanelZoomProps & { className?: string }) {
   const poll = usePolling(() => api.eventRanks("aihot"), 180_000);
   const tabs = poll.data?.aihot?.tabs;
@@ -14,7 +14,7 @@ export function AihotPanel({ className, panelId, isZoomed, onToggleZoom }: Panel
   return (
     <Panel
       title="AIHOT"
-      hint="与资讯页同一口 · aihot.virxact.com"
+      hint="aihot.virxact.com"
       icon={<Sparkles size={14} />}
       accent="#ffcc00"
       className={className}

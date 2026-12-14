@@ -702,7 +702,7 @@ def market_lives(
     size: int = Query(40, ge=10, le=50),
     source: str = Query("", description="jin10 uses flash_newest.js; default is sina/wscn"),
 ):
-    """新浪7x24直播, 失败回退华尔街见闻; source=jin10 走金十 flash_newest.js. 缓存 8 秒."""
+    """新浪7x24直播, 失败回退华尔街见闻; source=jin10 走金十; source=ths 走同花顺资讯. 缓存 8 秒."""
     import lives_feed
     try:
         if str(source) == "jin10":
@@ -711,6 +711,13 @@ def market_lives(
                 f"jin10:{size}",
                 8,
                 lambda: lives_feed.jin10_flash(size),
+            )
+        elif str(source) == "ths":
+            data = _cached(
+                "market_lives",
+                f"ths:{size}",
+                8,
+                lambda: lives_feed.ths_flash(size),
             )
         else:
             data = _cached(
@@ -722,3 +729,17 @@ def market_lives(
         return {"data": data}
     except Exception as e:
         raise HTTPException(502, f"直播快讯异常：{e}") from e
+
+
+@router.get("/api/market/ipo-calendar")
+def market_ipo_calendar():
+    """沪深京打新日历. 同花顺官方. 没配钥匙不打网. 不进预热."""
+    import hithink
+    try:
+        return {"data": _dc("ipo_cal", "list", 300, hithink.ipo_calendar)}
+    except hithink.HithinkError as e:
+        if e.code == 2001:
+            raise HTTPException(502, "没配同花顺钥匙") from e
+        raise HTTPException(502, f"打新日历异常: {e}") from e
+    except Exception as e:
+        raise HTTPException(502, f"打新日历异常: {e}") from e

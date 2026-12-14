@@ -80,8 +80,26 @@ def _kline(args: dict):
             ]
         except Exception:  # noqa: BLE001
             rows = []
+    if not rows and period == "day":
+        try:
+            import hithink
+
+            hit = hithink.daily_bars(code, n)
+            rows = [
+                {
+                    "date": b.get("datetime"),
+                    "open": b.get("open"),
+                    "close": b.get("close"),
+                    "high": b.get("high"),
+                    "low": b.get("low"),
+                    "volume": b.get("volume"),
+                }
+                for b in (hit.get("bars") or [])
+            ]
+        except Exception:  # noqa: BLE001
+            rows = []
     if not rows:
-        return {"error": "K 线数据源当前不可达（腾讯 / mootdx / baostock 均无返回）"}
+        return {"error": "K 线数据源当前不可达（腾讯 / mootdx / baostock / 同花顺 均无返回）"}
     closes = [r.get("close") for r in rows if isinstance(r.get("close"), (int, float))]
     highs = [r.get("high") for r in rows if isinstance(r.get("high"), (int, float))]
     lows = [r.get("low") for r in rows if isinstance(r.get("low"), (int, float))]

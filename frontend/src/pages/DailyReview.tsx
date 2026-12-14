@@ -18,6 +18,7 @@ import { WorldIndexPanel } from "@/components/cockpit/WorldIndexPanel";
 import { SectorHotBar, SectorHotPanel, type SectorKind } from "@/components/cockpit/SectorHotPanel";
 import { BoardFlowLivePanel } from "@/components/cockpit/BoardFlowLivePanel";
 import { MoneyFlowRankPanel } from "@/components/cockpit/MoneyFlowRankPanel";
+import { IpoCalendarPanel } from "@/components/review/IpoCalendarPanel";
 import { RankTabBar, StockRankPanel, type RankTab } from "@/components/cockpit/StockRankPanel";
 import { CommodityPanel } from "@/components/cockpit/CommodityPanel";
 import { reviewPending } from "@/components/review/reviewPending";
@@ -304,29 +305,29 @@ export function DailyReview() {
         },
         {
           id: "detail",
-          title: "主力 / 龙虎 / 资金 / 产业链",
+          title: "盘面",
           icon: <ScrollText size={14} />,
           accent: "#ffcc00",
           defaultW: chainOn ? 0.72 : 0.68,
           mobileH: "h-[520px]",
           maxZoomW: 0.82,
-          right: (
-            <div className="flex items-center gap-1.5">
-              {d.seg === "inflow" ? moneyRight : null}
-              <ChipGroup>
-                {([
-                  ["inflow", "主力"],
-                  ["boards", "龙虎"],
-                  ["money", "资金"],
-                  ["chain", "产业链"],
-                ] as const).map(([k, label]) => (
-                  <Chip key={k} active={d.seg === k} onClick={() => d.setSeg(k)}>{label}</Chip>
-                ))}
-              </ChipGroup>
-            </div>
-          ),
+          right: d.seg === "inflow" ? moneyRight : null,
           body: (
-            <div className="h-full min-h-0 overflow-auto p-1">
+            <div className="flex h-full min-h-0 flex-col">
+              <div className="flex shrink-0 flex-wrap items-center gap-1 px-1 pt-1">
+                <ChipGroup>
+                  {([
+                    ["inflow", "主力"],
+                    ["boards", "龙虎"],
+                    ["money", "资金"],
+                    ["chain", "产业链"],
+                    ["ipo", "打新"],
+                  ] as const).map(([k, label]) => (
+                    <Chip key={k} active={d.seg === k} onClick={() => d.setSeg(k)}>{label}</Chip>
+                  ))}
+                </ChipGroup>
+              </div>
+              <div className="min-h-0 flex-1 overflow-auto">
               {d.seg === "inflow" ? (
                 <MoneyFlowRankPanel
                   sectorFilter={flowSector}
@@ -344,11 +345,14 @@ export function DailyReview() {
                 <Suspense fallback={reviewPending(false, "table")}>
                   <ChainPanel />
                 </Suspense>
+              ) : d.seg === "ipo" ? (
+                <IpoCalendarPanel />
               ) : (
                 <Suspense fallback={reviewPending(false, "table")}>
                   <ReviewMoneySeg {...moneyProps} />
                 </Suspense>
               )}
+              </div>
             </div>
           ),
         },

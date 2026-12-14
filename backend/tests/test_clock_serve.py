@@ -143,6 +143,7 @@ def test_routes_default_last_explicit_refetch():
     assert "_cached" in inspect.getsource(market_routes.market_commodity_minutes)
     assert ",\n            2," in inspect.getsource(market_routes.market_commodity_minutes)
     assert "jin10" in inspect.getsource(market_routes.market_lives)
+    assert 'f"ths:{size}"' in inspect.getsource(market_routes.market_lives)
     assert "_cached" in inspect.getsource(ashare.fund_flow_minute)
     assert "_cached" in inspect.getsource(fin_routes.fin_suggest)
 

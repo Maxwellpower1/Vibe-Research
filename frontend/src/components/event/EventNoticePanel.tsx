@@ -50,11 +50,13 @@ export function EventNoticePanel({
           >
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-baseline gap-x-1.5 text-[11px] text-slate-500">
-                <span className="font-medium text-slate-300">{exLabel(it.exchange)}</span>
+                {it.exchange ? (
+                  <span className="font-medium text-slate-300">{exLabel(it.exchange)}</span>
+                ) : null}
                 {it.impact ? (
                   <span className={cn("font-medium", IMPACT[it.impact] || "text-slate-500")}>{it.impact}</span>
                 ) : null}
-                {it.published ? <span className="font-mono tabular-nums">{it.published.slice(5)}</span> : null}
+                {it.published ? <span className="font-mono tabular-nums">{it.published.slice(5, 16)}</span> : null}
               </div>
               <p className="mt-0.5 select-text text-[13px] leading-snug text-slate-100">{it.title}</p>
               {it.summary ? (

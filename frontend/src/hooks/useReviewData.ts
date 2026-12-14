@@ -12,7 +12,7 @@ import { getAShareSession, primeTradingDay } from "@/lib/ashareSession";
 import { formatClock } from "@/lib/freshness";
 import { useWatchCodes } from "@/lib/watchlist";
 
-const SEG_KEYS = ["inflow", "boards", "money", "chain"] as const;
+const SEG_KEYS = ["inflow", "boards", "money", "chain", "ipo"] as const;
 /** Match review warmup open cadence. Reads last-good; warmup put_emotion fills it. */
 const TOP_POLL_MS = 90_000;
 
