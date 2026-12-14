@@ -40,6 +40,8 @@ test("news cell has jin10 tab on the same telegraph hub", async () => {
   assert.match(panel, /export function mergeNewsItems/);
   assert.match(panel, /b\.ms - a\.ms/);
   assert.match(panel, /lane\.label/);
+  assert.match(panel, /grid-cols-\[2\.75rem_0\.75rem_minmax\(0,1fr\)\]/);
+  assert.match(panel, /w-px/);
   assert.match(panel, /for \(const src of FEED_SOURCES\)/);
   assert.match(panel, /accent: "#ffcc00"/);
   assert.match(panel, /export function NewsTriple/);

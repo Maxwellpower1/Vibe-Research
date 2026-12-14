@@ -53,30 +53,41 @@ export function mergeNewsItems(
   return rows;
 }
 
+function clockOf(time: string): string {
+  return (time || "").slice(11, 16) || (time || "").slice(-8, -3) || "—";
+}
+
 function NewsRow({ it, isNew, source }: { it: ClsTelegraphItem; isNew: boolean; source: FeedSource }) {
   const extra = it.content || it.summary || "";
   const body = extra && extra !== it.title ? extra : null;
   const lane = NEWS_LANES.find((l) => l.src === source);
   return (
-    <article
-      className={cn(
-        "border-l-2 px-2.5 py-2 transition-colors hover:bg-white/[0.03]",
-        isNew ? "border-primary bg-primary/5" : "border-transparent",
-      )}
-    >
-      <div className="flex items-center gap-1.5">
-        <span className="font-mono text-[12px] tabular-nums text-slate-400">
-          {(it.time || "").slice(11, 16) || (it.time || "").slice(-8, -3) || "—"}
-        </span>
-        {lane ? (
-          <span className="text-[11px] font-semibold leading-none" style={{ color: lane.accent }}>
-            {lane.label}
-          </span>
-        ) : null}
-        <TagPills title={it.title} extra={extra} isNew={isNew} cats={it.tags} />
+    <article className="grid grid-cols-[2.75rem_0.75rem_minmax(0,1fr)]">
+      <time className="pt-2 text-right font-mono text-[12px] tabular-nums leading-5 text-slate-400">
+        {clockOf(it.time)}
+      </time>
+      <div className="relative">
+        <span className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-[#3a3a3a]" />
+        <span
+          className={cn(
+            "absolute left-1/2 top-[0.85rem] z-[1] h-1.5 w-1.5 -translate-x-1/2 rounded-full ring-2 ring-background",
+            isNew && "bg-primary",
+          )}
+          style={isNew ? undefined : { background: lane?.accent ?? "#64748b" }}
+        />
       </div>
-      <p className="mt-0.5 text-[14px] font-semibold leading-6 text-slate-100">{it.title}</p>
-      {body && <p className="mt-0.5 line-clamp-2 text-[13px] leading-[1.55] text-slate-400">{body}</p>}
+      <div className={cn("min-w-0 py-1.5 pr-2", isNew && "bg-primary/5")}>
+        <div className="flex items-center gap-1.5">
+          {lane ? (
+            <span className="text-[11px] font-semibold leading-none" style={{ color: lane.accent }}>
+              {lane.label}
+            </span>
+          ) : null}
+          <TagPills title={it.title} extra={extra} isNew={isNew} cats={it.tags} />
+        </div>
+        <p className="mt-0.5 text-[14px] font-semibold leading-6 text-slate-100">{it.title}</p>
+        {body && <p className="mt-0.5 line-clamp-2 text-[13px] leading-[1.55] text-slate-400">{body}</p>}
+      </div>
     </article>
   );
 }
@@ -170,7 +181,7 @@ export function NewsTriple({ auto }: { auto: boolean }) {
   }, [auto, freshSig]);
 
   return (
-    <div ref={boxRef} className="h-full min-h-0 space-y-1 overflow-y-auto scroll-smooth p-1.5">
+    <div ref={boxRef} className="h-full min-h-0 overflow-y-auto scroll-smooth px-1.5 py-1">
       {NEWS_LANES.map(({ src, label }) => (
         snap.err[src] ? (
           <p key={src} className="px-1 text-[12px] text-rose-400/80">{label}: {snap.err[src]}</p>
